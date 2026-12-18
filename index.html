@@ -1,0 +1,2132 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#0f172a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>TreinoTracker - CrossFit &amp; Corrida</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            navy: {
+              950: '#090e1a',
+              900: '#0f172a',
+              800: '#1e293b',
+              700: '#334155',
+            },
+            accent: {
+              400: '#fb923c',
+              500: '#f97316',
+              600: '#ea580c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f1f5f9; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #f97316; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade { animation: fadeIn 0.22s ease-out; }
+
+    @keyframes timerFlash {
+      0% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0.75); border-color: #f97316; }
+      50% { box-shadow: 0 0 0 14px rgba(249, 115, 22, 0); border-color: #fb923c; }
+      100% { box-shadow: 0 0 0 0 rgba(249, 115, 22, 0); }
+    }
+    .timer-flash { animation: timerFlash 0.65s ease-out; }
+
+    .safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-[#0f172a] text-slate-100 antialiased selection:bg-[#f97316] selection:text-white">
+
+  <!-- Toast Notifications (substitui alert/confirm) -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[90] flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Compact Top Header -->
+  <header class="sticky top-0 z-30 bg-[#0f172a]/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#f97316] to-orange-600 flex items-center justify-center shadow-lg shadow-orange-500/20 shrink-0">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5h11m-11 11h11M4 10v4m16-4v4M8 8v8m8-8v8M2 12h2m16 0h2M8 12h8"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight leading-none truncate">
+            Treino<span class="text-[#f97316]">Tracker</span>
+          </h1>
+          <p class="text-[11px] text-slate-400 font-medium mt-0.5 truncate">CrossFit em Casa &amp; Corrida</p>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-1 bg-[#1e293b] p-1 rounded-xl border border-slate-700/80">
+        <button type="button" data-tab="calendar" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold bg-[#f97316] text-white shadow transition">Calendário</button>
+        <button type="button" data-tab="plan" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/60 transition">Plano 4 Semanas</button>
+        <button type="button" data-tab="progress" class="nav-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/60 transition">Progresso</button>
+      </nav>
+
+      <!-- Equipment Pill + App/APK Button -->
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="hidden lg:flex items-center gap-2 text-[11px] text-slate-300 bg-[#1e293b] border border-slate-700 px-3 py-1.5 rounded-full">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          TRX • Elástico • Tapete • 5kg/10kg
+        </div>
+        <button id="open-apk-info-btn" type="button" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#1e293b] hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition active:scale-95">
+          <svg class="w-4 h-4 text-[#f97316]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+          </svg>
+          <span>App / APK</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-5 pb-24 md:pb-10">
+
+    <!-- ==================== TAB 1: CALENDÁRIO ==================== -->
+    <section id="tab-calendar" class="tab-content animate-fade space-y-4">
+      <!-- Top Controls Card -->
+      <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 space-y-3 shadow-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center justify-between sm:justify-start gap-3">
+            <button id="prev-period-btn" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95" aria-label="Anterior">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+            </button>
+            <div class="text-center sm:text-left min-w-[165px]">
+              <h2 id="calendar-title" class="text-lg font-extrabold text-white capitalize"></h2>
+              <p id="calendar-subtitle" class="text-[11px] text-slate-400">Clique num dia para abrir o Treino Ativo</p>
+            </div>
+            <button id="next-period-btn" type="button" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition active:scale-95" aria-label="Seguinte">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between sm:justify-end gap-2">
+            <button id="today-btn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-[#fb923c] border border-slate-700 transition active:scale-95">
+              Hoje
+            </button>
+            <div class="flex bg-[#0f172a] p-1 rounded-xl border border-slate-700">
+              <button id="view-month-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white transition">Mês</button>
+              <button id="view-week-btn" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition">Semana</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Network AI Weekly Update Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-slate-700/70">
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="auto-update-week-toggle" type="checkbox" class="w-4 h-4 accent-[#f97316] rounded">
+            <span>Verificação automática ao mudar de semana</span>
+          </label>
+          <button id="ai-update-week-btn" type="button" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#f97316] to-orange-600 hover:from-orange-500 hover:to-orange-700 text-white text-xs font-extrabold shadow-lg shadow-orange-500/20 transition active:scale-95">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span id="ai-update-btn-label">Atualizar Semana pela Rede (IA)</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Legend -->
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] font-medium text-slate-400 px-1">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-[#f97316]"></span> CrossFit (2ª, 3ª, 6ª/Sáb)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span> Corrida (5ª)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span> Concluído</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-slate-600"></span> Descanso (4ª, Dom)</span>
+      </div>
+
+      <!-- Weekday Headers -->
+      <div class="grid grid-cols-7 gap-1.5 sm:gap-2 text-center text-[11px] font-bold uppercase tracking-wider text-slate-400 px-0.5">
+        <div>Seg</div><div>Ter</div><div>Qua</div><div>Qui</div><div>Sex</div><div>Sáb</div><div>Dom</div>
+      </div>
+
+      <!-- Calendar Grid -->
+      <div id="calendar-grid" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+    </section>
+
+    <!-- ==================== TAB 2: PLANO 4 SEMANAS ==================== -->
+    <section id="tab-plan" class="tab-content hidden animate-fade space-y-5">
+      <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 sm:p-5 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-lg">
+        <div>
+          <h2 class="text-lg sm:text-xl font-extrabold text-white">Plano Rotativo de 4 Semanas</h2>
+          <p class="text-xs text-slate-400 mt-1">Toca em qualquer cartão para abrir imediatamente o <strong class="text-slate-200">Treino Ativo + Cronómetro</strong>.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" data-planweek="1" class="plan-week-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#f97316] text-white shadow transition">Semana 1</button>
+          <button type="button" data-planweek="2" class="plan-week-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Semana 2</button>
+          <button type="button" data-planweek="3" class="plan-week-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Semana 3</button>
+          <button type="button" data-planweek="4" class="plan-week-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">Semana 4</button>
+        </div>
+      </div>
+
+      <!-- Warm-up Banner -->
+      <div class="bg-[#1e293b]/80 border border-[#f97316]/40 rounded-2xl p-4">
+        <div class="text-xs font-extrabold text-[#fb923c] uppercase tracking-wider mb-2.5">
+          🔥 Aquecimento Dinâmico Padrão (Target: 4 Minutos)
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 text-xs">
+          <div class="bg-[#0f172a] border border-slate-700/70 rounded-xl p-2.5"><strong class="text-white">1. Jumping Jacks</strong><div class="text-slate-400">60 segundos</div></div>
+          <div class="bg-[#0f172a] border border-slate-700/70 rounded-xl p-2.5"><strong class="text-white">2. Cat-Cow &amp; Ombros</strong><div class="text-slate-400">8–10 reps + 10+10</div></div>
+          <div class="bg-[#0f172a] border border-slate-700/70 rounded-xl p-2.5"><strong class="text-white">3. Glute Bridge</strong><div class="text-slate-400">10 reps (pausa 2s)</div></div>
+          <div class="bg-[#0f172a] border border-slate-700/70 rounded-xl p-2.5"><strong class="text-white">4. Air Squats</strong><div class="text-slate-400">8–10 reps lentas</div></div>
+          <div class="bg-[#0f172a] border border-slate-700/70 rounded-xl p-2.5"><strong class="text-white">5. Inchworm</strong><div class="text-slate-400">4–5 reps até prancha</div></div>
+        </div>
+      </div>
+
+      <!-- Plan Cards Grid -->
+      <div id="plan-cards-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 3: PROGRESSO ==================== -->
+    <section id="tab-progress" class="tab-content hidden animate-fade space-y-5">
+      <!-- Stats Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Treinos (Mês)</p>
+          <p id="stat-month-count" class="text-3xl font-black text-white mt-1.5">0</p>
+          <p class="text-[11px] text-emerald-400 font-medium mt-1">Meta: ~16 / mês</p>
+        </div>
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Streak Semanal</p>
+          <p id="stat-week-streak" class="text-3xl font-black text-[#f97316] mt-1.5">0 / 4</p>
+          <p class="text-[11px] text-slate-400 font-medium mt-1">2ª, 3ª, 5ª e 6ª/Sáb</p>
+        </div>
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Total Concluído</p>
+          <p id="stat-total-count" class="text-3xl font-black text-sky-400 mt-1.5">0</p>
+          <p class="text-[11px] text-slate-400 font-medium mt-1">Sessões guardadas</p>
+        </div>
+        <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Dor Glúteo / Lombar</p>
+          <p id="stat-soreness-avg" class="text-2xl font-black text-emerald-400 mt-2">1.0 / 5</p>
+          <p id="stat-soreness-label" class="text-[11px] text-slate-400 font-medium mt-1">Média recente</p>
+        </div>
+      </div>
+
+      <!-- History List -->
+      <div class="bg-[#1e293b] border border-slate-700/70 rounded-2xl p-4 sm:p-5 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h3 class="text-base font-extrabold text-white">Histórico de Treinos</h3>
+          <button id="export-backup-btn" type="button" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 transition">
+            Exportar Backup (.json)
+          </button>
+        </div>
+        <div id="history-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fixed Bottom Navigation Bar (Mobile-First) -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-[#0f172a]/95 backdrop-blur border-t border-slate-800 grid grid-cols-3 px-2 py-2">
+    <button type="button" data-tab="calendar" class="mnav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[#f97316] font-bold text-[11px]">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      Calendário
+    </button>
+    <button type="button" data-tab="plan" class="mnav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-slate-400 font-semibold text-[11px]">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+      Plano 4 Sem.
+    </button>
+    <button type="button" data-tab="progress" class="mnav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-slate-400 font-semibold text-[11px]">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+      Progresso
+    </button>
+  </nav>
+
+  <!-- ==================== ACTIVE WORKOUT SECOND SCREEN (FULL-SCREEN MODAL) ==================== -->
+  <div id="active-workout-modal" class="fixed inset-0 z-50 hidden bg-[#0f172a] flex flex-col overflow-hidden">
+    <!-- Top Header -->
+    <div class="px-4 py-3 bg-[#1e293b] border-b border-slate-700/80 flex items-center justify-between gap-3 shrink-0">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="close-aw-btn" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 transition active:scale-95 shrink-0" aria-label="Fechar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="aw-date-label" class="text-[11px] font-bold text-[#f97316] uppercase tracking-wider truncate"></span>
+            <span id="aw-week-badge" class="hidden sm:inline-block px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[10px] font-bold shrink-0"></span>
+          </div>
+          <h3 id="aw-title" class="text-base sm:text-lg font-extrabold text-white leading-tight truncate"></h3>
+        </div>
+      </div>
+      <span id="aw-format-badge" class="px-2.5 py-1 rounded-full bg-[#f97316]/20 text-[#fb923c] text-[11px] font-extrabold uppercase tracking-wider shrink-0"></span>
+    </div>
+
+    <!-- Split-Screen (Desktop/Tablet) / Stacked (Mobile) -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+      <!-- LEFT / TOP: Built-in CrossFit Timer -->
+      <div id="aw-timer-panel" class="bg-[#090e1a] border-b lg:border-b-0 lg:border-r border-slate-800 p-3 sm:p-5 lg:w-[390px] xl:w-[430px] shrink-0 flex flex-col justify-between">
+        <div id="aw-timer-card" class="bg-[#1e293b] border-2 border-slate-700 rounded-2xl p-4 sm:p-5 text-center transition-all">
+          <!-- Mode Tabs -->
+          <div class="grid grid-cols-4 gap-1 bg-[#0f172a] p-1 rounded-xl border border-slate-700/80 mb-3">
+            <button type="button" data-tmode="fortime" class="tmode-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-[#f97316] text-white transition">For Time</button>
+            <button type="button" data-tmode="amrap" class="tmode-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">AMRAP</button>
+            <button type="button" data-tmode="emom" class="tmode-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">EMOM</button>
+            <button type="button" data-tmode="tabata" class="tmode-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition">Tabata</button>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] mb-1">
+            <span id="timer-phase-label" class="font-extrabold uppercase tracking-widest text-[#fb923c]">PRONTO</span>
+            <span id="timer-round-label" class="font-bold text-slate-300">Crescente</span>
+          </div>
+
+          <div id="timer-display" class="text-5xl sm:text-6xl font-black tracking-tight tabular-nums text-white my-1.5">00:00</div>
+
+          <!-- Minutes Config (AMRAP / EMOM) -->
+          <div id="timer-mins-wrap" class="hidden flex items-center justify-center gap-2 my-2">
+            <label for="timer-mins-input" class="text-xs font-bold text-slate-400">Minutos:</label>
+            <input id="timer-mins-input" type="number" min="1" max="60" value="15" class="w-16 px-2 py-1 rounded-lg bg-[#0f172a] border border-slate-700 text-center text-sm font-extrabold text-white focus:outline-none focus:border-[#f97316]">
+          </div>
+
+          <!-- Start / Pause / Reset -->
+          <div class="flex items-center justify-center gap-2.5 mt-3">
+            <button id="timer-start-btn" type="button" class="flex-1 py-3 px-4 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white font-extrabold text-sm shadow-lg shadow-orange-500/20 transition active:scale-95">
+              Iniciar
+            </button>
+            <button id="timer-pause-btn" type="button" class="hidden flex-1 py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-sm transition active:scale-95">
+              Pausa
+            </button>
+            <button id="timer-reset-btn" type="button" class="py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-700 transition active:scale-95">
+              Repor
+            </button>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-2.5">Alerta sonoro (bip) e visual automático a cada minuto / troca de intervalo.</p>
+        </div>
+
+        <!-- Desktop Safety Tip -->
+        <div class="hidden lg:block mt-4 bg-[#1e293b]/70 border border-slate-700/70 rounded-2xl p-4 text-xs text-slate-300">
+          <div class="font-extrabold text-[#fb923c] uppercase tracking-wider text-[10px] mb-1">Dica de Execução</div>
+          <p id="aw-desktop-note">Mantém o abdómen firme (bracing) em todos os movimentos para proteger a zona lombar e sacroilíaca.</p>
+        </div>
+      </div>
+
+      <!-- RIGHT / BOTTOM: Exercises Checklist & Infographic Tabs -->
+      <div class="flex-1 flex flex-col overflow-hidden bg-[#0f172a]">
+        <!-- Mobile / Sub Tabs -->
+        <div id="aw-tabs-bar" class="flex border-b border-slate-800 bg-[#1e293b]/50 px-4 pt-1.5 gap-3 shrink-0">
+          <button type="button" data-awtab="exercises" class="awtab-btn px-3 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-[#f97316] text-white transition">
+            Exercícios
+          </button>
+          <button type="button" data-awtab="infographic" class="awtab-btn px-3 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white transition">
+            Infografia
+          </button>
+        </div>
+
+        <!-- Scrollable Content -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 safe-bottom">
+          <!-- Rest Day Panel -->
+          <div id="aw-rest-panel" class="hidden bg-[#1e293b] border border-slate-700 rounded-2xl p-6 text-center">
+            <div class="text-4xl mb-2">🧘</div>
+            <h4 class="font-extrabold text-white text-base mb-1">Dia de Descanso e Recuperação</h4>
+            <p class="text-xs text-slate-400">Aproveita para recuperar os tecidos e a zona sacroilíaca. Podes fazer mobilidade suave ou apenas descansar.</p>
+          </div>
+
+          <!-- Exercises Tab -->
+          <div id="aw-exercises-tab" class="space-y-4">
+            <!-- Collapsible 4-Min Warm-up -->
+            <details class="bg-[#1e293b]/90 border border-slate-700/80 rounded-2xl p-3.5" open>
+              <summary class="text-xs font-extrabold text-[#f97316] uppercase tracking-wider cursor-pointer select-none flex items-center justify-between">
+                <span>🔥 Aquecimento Dinâmico — 4 Minutos</span>
+                <span class="text-[10px] text-slate-400 font-semibold">abrir/fechar</span>
+              </summary>
+              <ul id="aw-warmup-list" class="mt-3 space-y-2 text-xs text-slate-200"></ul>
+            </details>
+
+            <!-- Main Exercises List (No Checkboxes, With Square Illustrations) -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <span class="text-xs font-extrabold uppercase tracking-wider text-slate-400">TREINO PRINCIPAL — EXERCÍCIOS</span>
+              </div>
+              <ul id="aw-exercises-list" class="space-y-2.5"></ul>
+              <div id="aw-mobile-note" class="px-3.5 py-2.5 rounded-xl bg-[#1e293b]/60 border border-slate-700/60 text-xs text-slate-300 italic"></div>
+            </div>
+          </div>
+
+          <!-- Infographic Tab -->
+          <div id="aw-infographic-tab" class="hidden space-y-4">
+            <div class="bg-[#1e293b] border border-slate-700 rounded-2xl p-4">
+              <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="text-xs font-extrabold uppercase tracking-wider text-white">Infografia do Treino</h4>
+                  <p class="text-[11px] text-slate-400">Carrega a imagem do chat a partir do telemóvel.</p>
+                </div>
+                <label class="cursor-pointer px-3.5 py-2 rounded-xl bg-[#f97316] hover:bg-orange-600 text-xs font-extrabold text-white transition inline-flex items-center gap-1.5">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                  <span>Anexar Imagem</span>
+                  <input id="aw-image-input" type="file" accept="image/*" class="hidden">
+                </label>
+              </div>
+              <div id="aw-image-wrap" class="hidden relative">
+                <img id="aw-image-preview" src="" alt="Infografia do treino" class="w-full max-h-[60vh] object-contain rounded-xl border border-slate-700 bg-slate-950 cursor-zoom-in">
+                <button id="aw-remove-image-btn" type="button" class="absolute top-2 right-2 bg-rose-600/90 hover:bg-rose-500 text-white text-xs font-bold px-2.5 py-1 rounded-lg shadow">
+                  Remover
+                </button>
+                <p class="text-[11px] text-slate-400 mt-2 text-center">Toca na imagem para expandir em ecrã inteiro</p>
+              </div>
+              <div id="aw-image-empty" class="text-center py-8 text-xs text-slate-400 border-2 border-dashed border-slate-700 rounded-xl">
+                Nenhuma infografia anexada para este dia ainda.
+              </div>
+            </div>
+          </div>
+
+          <!-- Workout Completion Form -->
+          <form id="aw-log-form" class="space-y-4 border-t border-slate-800 pt-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="log-result" class="block text-xs font-bold text-slate-400 mb-1">Resultado (Tempo / Rondas / Distância)</label>
+                <input id="log-result" type="text" placeholder="Ex: 17:40 | 5 rondas | 3,5 km" class="w-full px-3.5 py-2.5 rounded-xl bg-[#1e293b] border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#f97316]">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-400 mb-1">Dor Glúteo Direito / Lombar (1–5)</label>
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-sore="1" class="sore-btn flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-emerald-400 transition">1</button>
+                  <button type="button" data-sore="2" class="sore-btn flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-lime-400 transition">2</button>
+                  <button type="button" data-sore="3" class="sore-btn flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-amber-400 transition">3</button>
+                  <button type="button" data-sore="4" class="sore-btn flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-orange-400 transition">4</button>
+                  <button type="button" data-sore="5" class="sore-btn flex-1 py-2.5 rounded-xl bg-slate-800 border border-slate-700 text-xs font-extrabold text-rose-400 transition">5</button>
+                </div>
+                <input id="log-soreness" type="hidden" value="1">
+              </div>
+            </div>
+
+            <div>
+              <label for="log-notes" class="block text-xs font-bold text-slate-400 mb-1">Notas do Treino</label>
+              <textarea id="log-notes" rows="2" placeholder="Cargas usadas, ritmo, sensação nas costas..." class="w-full px-3.5 py-2.5 rounded-xl bg-[#1e293b] border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-[#f97316] resize-none"></textarea>
+            </div>
+
+            <button type="submit" class="w-full py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/20 transition active:scale-[0.99] flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span>Concluir &amp; Guardar Treino</span>
+            </button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LIGHTBOX ECRÃ INTEIRO ==================== -->
+  <div id="lightbox-modal" class="fixed inset-0 z-[80] hidden bg-black/95 flex items-center justify-center p-3">
+    <button id="close-lightbox-btn" type="button" class="absolute top-4 right-4 p-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white transition">
+      <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+    <img id="lightbox-img" src="" alt="Infografia expandida" class="max-w-full max-h-[92vh] rounded-xl object-contain shadow-2xl">
+  </div>
+
+  <!-- ==================== MODAL: PRÉ-VISUALIZAÇÃO DO EXERCÍCIO ==================== -->
+  <div id="exercise-preview-modal" class="fixed inset-0 z-[85] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-4 animate-fade">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <span class="px-2.5 py-0.5 rounded-full bg-[#f97316]/20 text-[#fb923c] text-[10px] font-extrabold uppercase tracking-wider">Demonstração</span>
+          <h3 id="ex-preview-title" class="text-base font-extrabold text-white mt-1 leading-snug"></h3>
+        </div>
+        <button id="close-ex-preview-btn" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 shrink-0" aria-label="Fechar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div id="ex-preview-svg" class="w-full aspect-square max-h-[260px] bg-white rounded-2xl p-4 flex items-center justify-center shadow-inner"></div>
+      <div class="bg-[#0f172a] border border-slate-700/80 rounded-2xl p-3.5 text-xs text-slate-300 leading-relaxed">
+        <div class="font-extrabold text-[#fb923c] uppercase tracking-wider text-[10px] mb-1">Dica Técnica &amp; Proteção Lombar</div>
+        <p id="ex-preview-tip"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: INFO APP / APK ==================== -->
+  <div id="apk-info-modal" class="fixed inset-0 z-[85] hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-[#1e293b] border border-slate-700 rounded-3xl max-w-md w-full p-5 shadow-2xl space-y-4 animate-fade">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full bg-[#f97316]/20 text-[#fb923c] text-[10px] font-extrabold uppercase tracking-wider">Android / PWA</span>
+          <h3 class="text-base font-extrabold text-white mt-1">Usar no Telemóvel como App / APK</h3>
+        </div>
+        <button id="close-apk-btn" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300" aria-label="Fechar">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="bg-[#0f172a] border border-slate-700/80 rounded-2xl p-3.5">
+          <div class="font-extrabold text-white mb-1">1. Instalar diretamente (PWA)</div>
+          <p>Abre a app no Chrome do Android, toca no menu (⋮) e escolhe <strong class="text-[#fb923c]">Adicionar ao ecrã principal</strong>. Fica em ecrã inteiro como uma app nativa.</p>
+        </div>
+        <div class="bg-[#0f172a] border border-slate-700/80 rounded-2xl p-3.5">
+          <div class="font-extrabold text-white mb-1">2. Gerar ficheiro .APK</div>
+          <p>Aloja este ficheiro num link HTTPS gratuito (ex: GitHub Pages ou Netlify) e converte-o para <strong class="text-[#fb923c]">.apk</strong> em minutos usando o <strong>PWABuilder</strong>.</p>
+        </div>
+      </div>
+      <button id="ok-apk-btn" type="button" class="w-full py-3 rounded-xl bg-[#f97316] hover:bg-orange-600 text-white font-extrabold text-xs transition">
+        Entendido
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       7. BIBLIOTECA DE ILUSTRAÇÕES SVG & ECRÃ DE TREINO ATIVO
+       ========================================================================= */
+    const WARMUP_ITEMS = [
+      { rep: '60s', title: 'Jumping Jacks', sub: 'Subir frequência cardíaca', key: 'jacks' },
+      { rep: '8–10', title: 'Cat-Cow & Rotações de Ombros', sub: 'Mobilidade coluna + 10+10 ombros', key: 'catcow' },
+      { rep: '10', title: 'Glute Bridge', sub: 'Pausa 2s no topo (ativação glútea)', key: 'bridge' },
+      { rep: '8–10', title: 'Air Squats Lentos', sub: 'Descida controlada, peito aberto', key: 'squat' },
+      { rep: '4–5', title: 'Inchworm', sub: 'Caminhar com as mãos até prancha', key: 'inchworm' }
+    ];
+
+    /* Motor vetorial anatómico estilo infografia (cel-shaded) */
+    const INK = '#1e293b';
+    const SKIN = '#f3b78f';
+    const SKIN_DARK = '#d89368';
+    const HAIR = '#593a2b';
+    const TANK = '#2196f3';
+    const TANK_DARK = '#1565c0';
+    const SHORTS = '#1e2d44';
+    const SHORTS_DARK = '#131d2d';
+    const SHOE = '#1e88e5';
+
+    function taperedSegment(p1, p2, r1, r2, bulge, fill, stroke = INK, sw = 1.8) {
+      const dx = p2[0] - p1[0];
+      const dy = p2[1] - p1[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 0.5) return '';
+      const nx = -dy / len;
+      const ny = dx / len;
+      const mx = (p1[0] + p2[0]) / 2;
+      const my = (p1[1] + p2[1]) / 2;
+      const rMid = (r1 + r2) / 2 + bulge;
+
+      const a1 = [p1[0] + nx * r1, p1[1] + ny * r1];
+      const a2 = [p2[0] + nx * r2, p2[1] + ny * r2];
+      const b2 = [p2[0] - nx * r2, p2[1] - ny * r2];
+      const b1 = [p1[0] - nx * r1, p1[1] - ny * r1];
+      const cA = [mx + nx * rMid, my + ny * rMid];
+      const cB = [mx - nx * rMid, my - ny * rMid];
+
+      return `<path d="M ${a1[0].toFixed(1)} ${a1[1].toFixed(1)} Q ${cA[0].toFixed(1)} ${cA[1].toFixed(1)} ${a2[0].toFixed(1)} ${a2[1].toFixed(1)} A ${r2} ${r2} 0 0 1 ${b2[0].toFixed(1)} ${b2[1].toFixed(1)} Q ${cB[0].toFixed(1)} ${cB[1].toFixed(1)} ${b1[0].toFixed(1)} ${b1[1].toFixed(1)} A ${r1} ${r1} 0 0 1 ${a1[0].toFixed(1)} ${a1[1].toFixed(1)} Z" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;
+    }
+
+    function drawShoe(ankle, dir = 1, angleDeg = 0, isFar = false) {
+      const shoeFill = isFar ? '#1565c0' : SHOE;
+      const sx = dir >= 0 ? 1 : -1;
+      return `<g transform="translate(${ankle[0].toFixed(1)}, ${ankle[1].toFixed(1)}) rotate(${angleDeg}) scale(${sx}, 1)">
+        <rect x="-3.5" y="-5" width="7" height="6" rx="1.5" fill="#f8fafc" stroke="${INK}" stroke-width="1.3"/>
+        <path d="M -5 0 C -5 -3 2 -3 5 -1 L 12 2 C 14 3 14 6 11 6 L -5 6 C -6.5 6 -6.5 2 -5 0 Z" fill="${shoeFill}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M -5.5 5.2 L 12.5 5.2 C 13 6.8 12 7.5 10.5 7.5 L -4.8 7.5 C -6 7.5 -6.2 6 -5.5 5.2 Z" fill="#ffffff" stroke="${INK}" stroke-width="1.3"/>
+        <path d="M 3 0 L 7 1.5" stroke="#ffffff" stroke-width="1.2" stroke-linecap="round"/>
+      </g>`;
+    }
+
+    function drawHand(pos, isFar = false, dumbbell = null) {
+      const skin = isFar ? SKIN_DARK : SKIN;
+      let out = `<circle cx="${pos[0].toFixed(1)}" cy="${pos[1].toFixed(1)}" r="3.4" fill="${skin}" stroke="${INK}" stroke-width="1.5"/>`;
+      if (dumbbell) {
+        const ang = dumbbell.angle || 0;
+        const size = dumbbell.size || 1;
+        const w = 13 * size;
+        const h = 7 * size;
+        out = `<g transform="translate(${pos[0].toFixed(1)}, ${pos[1].toFixed(1)}) rotate(${ang})">
+          <rect x="${(-w / 2).toFixed(1)}" y="-2" width="${w.toFixed(1)}" height="4" rx="1.5" fill="#475569" stroke="${INK}" stroke-width="1.2"/>
+          <rect x="${(-w / 2 - 3).toFixed(1)}" y="${(-h / 2).toFixed(1)}" width="5" height="${h.toFixed(1)}" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+          <rect x="${(w / 2 - 2).toFixed(1)}" y="${(-h / 2).toFixed(1)}" width="5" height="${h.toFixed(1)}" rx="1.5" fill="#1e293b" stroke="#0f172a" stroke-width="1.2"/>
+        </g>` + out;
+      }
+      return out;
+    }
+
+    function drawHead(pos, dir = 1, tilt = 0) {
+      const sx = dir >= 0 ? 1 : -1;
+      return `<g transform="translate(${pos[0].toFixed(1)}, ${pos[1].toFixed(1)}) rotate(${tilt}) scale(${sx}, 1)">
+        <path d="M -3 7 L -2 13 L 4 12 L 4 6 Z" fill="${SKIN_DARK}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>
+        <path d="M -7 -5 C -7 -11 7 -11 8 -3 C 8.8 0 10 1.5 9.2 3 C 8.4 4.2 7.5 4.2 7.2 6 C 6.8 8.2 3 9 0 8.5 C -4 8 -7 4 -7 -5 Z" fill="${SKIN}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/>
+        <path d="M -8 -2 C -9 -8 -5 -12 3 -11.5 C 8 -11 9.5 -8 8.5 -5.5 C 6 -6.5 2 -7 0 -5 C -2 -3.5 -2.5 0 -4 1.5 C -5 0 -6 -0.5 -7.2 0.8 C -8 0.2 -8 -1 -8 -2 Z" fill="${HAIR}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="-4.2" cy="1.5" r="1.8" fill="${SKIN}" stroke="${INK}" stroke-width="1.2"/>
+        <circle cx="5.2" cy="-1.2" r="1" fill="${INK}"/>
+        <path d="M 3.6 -3.2 L 6.6 -3.5" stroke="${HAIR}" stroke-width="1.3" stroke-linecap="round"/>
+        <path d="M 5.4 4.5 L 7.4 4.3" stroke="#9a5b3c" stroke-width="1.1" stroke-linecap="round"/>
+      </g>`;
+    }
+
+    function drawTorso(shoulder, hip, dir = 1) {
+      const dx = hip[0] - shoulder[0];
+      const dy = hip[1] - shoulder[1];
+      const len = Math.hypot(dx, dy);
+      if (len < 1) return '';
+      const nx = -dy / len;
+      const ny = dx / len;
+      const front = dir >= 0 ? 1 : -1;
+
+      const sF = [shoulder[0] + nx * 8.5 * front, shoulder[1] + ny * 8.5 * front];
+      const sB = [shoulder[0] - nx * 8.5 * front, shoulder[1] - ny * 8.5 * front];
+      const hF = [hip[0] + nx * 7.5 * front, hip[1] + ny * 7.5 * front];
+      const hB = [hip[0] - nx * 8.0 * front, hip[1] - ny * 8.0 * front];
+      const midF = [(sF[0] + hF[0]) / 2 + nx * 1.5 * front, (sF[1] + hF[1]) / 2 + ny * 1.5 * front];
+      const midB = [(sB[0] + hB[0]) / 2 - nx * 1.5 * front, (sB[1] + hB[1]) / 2 - ny * 1.5 * front];
+
+      // Camisola azul atlética com sombreamento lateral
+      const tankPath = `M ${sF[0].toFixed(1)} ${sF[1].toFixed(1)} Q ${midF[0].toFixed(1)} ${midF[1].toFixed(1)} ${hF[0].toFixed(1)} ${hF[1].toFixed(1)} L ${hB[0].toFixed(1)} ${hB[1].toFixed(1)} Q ${midB[0].toFixed(1)} ${midB[1].toFixed(1)} ${sB[0].toFixed(1)} ${sB[1].toFixed(1)} Z`;
+      const shadePath = `M ${shoulder[0].toFixed(1)} ${shoulder[1].toFixed(1)} L ${hB[0].toFixed(1)} ${hB[1].toFixed(1)} Q ${midB[0].toFixed(1)} ${midB[1].toFixed(1)} ${sB[0].toFixed(1)} ${sB[1].toFixed(1)} Z`;
+
+      return `<g>
+        <path d="${tankPath}" fill="${TANK}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>
+        <path d="${shadePath}" fill="${TANK_DARK}" opacity="0.42"/>
+        <circle cx="${hip[0].toFixed(1)}" cy="${hip[1].toFixed(1)}" r="8.2" fill="${SHORTS}" stroke="${INK}" stroke-width="1.7"/>
+      </g>`;
+    }
+
+    function drawLeg(hip, knee, ankle, dir = 1, footAngle = 0, isFar = false) {
+      const skin = isFar ? SKIN_DARK : SKIN;
+      const shorts = isFar ? SHORTS_DARK : SHORTS;
+      // Calção cobre os primeiros 58% da coxa
+      const shortEnd = [hip[0] + (knee[0] - hip[0]) * 0.58, hip[1] + (knee[1] - hip[1]) * 0.58];
+      return `<g>
+        ${taperedSegment(hip, knee, 6.8, 4.8, 1.4, skin)}
+        ${taperedSegment(hip, shortEnd, 8.2, 6.8, 0.8, shorts)}
+        ${taperedSegment(knee, ankle, 4.8, 3.0, 1.8, skin)}
+        ${drawShoe(ankle, dir, footAngle, isFar)}
+      </g>`;
+    }
+
+    function drawArm(shoulder, elbow, wrist, isFar = false, dumbbell = null) {
+      const skin = isFar ? SKIN_DARK : SKIN;
+      return `<g>
+        ${taperedSegment(shoulder, elbow, 5.2, 3.8, 1.1, skin)}
+        ${taperedSegment(elbow, wrist, 3.8, 2.7, 0.8, skin)}
+        ${drawHand(wrist, isFar, dumbbell)}
+      </g>`;
+    }
+
+    function renderAthleteSVG(cfg) {
+      const dir = cfg.dir ?? 1;
+      const groundY = cfg.groundY ?? 108;
+      const shadow = cfg.mat
+        ? `<rect x="8" y="${groundY - 4}" width="104" height="7" rx="3.5" fill="#cbd5e1" stroke="#94a3b8" stroke-width="1.4"/>`
+        : `<ellipse cx="${cfg.shadowX ?? 60}" cy="${groundY}" rx="${cfg.shadowR ?? 34}" ry="5.5" fill="#e2e8f0"/>`;
+
+      const backExtra = cfg.backExtra || '';
+      const frontExtra = cfg.frontExtra || '';
+
+      return `<svg viewBox="0 0 120 120" class="w-full h-full" fill="none" xmlns="http://www.w3.org/2000/svg">
+        ${shadow}
+        ${backExtra}
+        ${cfg.farArm ? drawArm(cfg.farArm[0], cfg.farArm[1], cfg.farArm[2], true, cfg.farDb) : ''}
+        ${cfg.farLeg ? drawLeg(cfg.farLeg[0], cfg.farLeg[1], cfg.farLeg[2], cfg.farFootDir ?? dir, cfg.farFootAng ?? 0, true) : ''}
+        ${drawTorso(cfg.shoulder, cfg.hip, dir)}
+        ${drawHead(cfg.head, dir, cfg.headTilt ?? 0)}
+        ${cfg.nearLeg ? drawLeg(cfg.nearLeg[0], cfg.nearLeg[1], cfg.nearLeg[2], cfg.nearFootDir ?? dir, cfg.nearFootAng ?? 0, false) : ''}
+        ${cfg.nearArm ? drawArm(cfg.nearArm[0], cfg.nearArm[1], cfg.nearArm[2], false, cfg.nearDb) : ''}
+        ${frontExtra}
+      </svg>`;
+    }
+
+    const EXERCISE_SVGS = {
+      /* 1. Air Squat — fiel à imagem de referência enviada */
+      squat: renderAthleteSVG({
+        dir: 1, shadowX: 54, shadowR: 32, groundY: 106,
+        head: [55, 25], shoulder: [45, 43], hip: [30, 74],
+        farLeg: [[35, 73], [67, 73], [61, 98]],
+        nearLeg: [[30, 75], [52, 77], [44, 102]],
+        farArm: [[48, 42], [75, 41], [102, 41]],
+        nearArm: [[44, 45], [72, 44], [99, 44]]
+      }),
+
+      /* 2. Mountain Climbers */
+      climber: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 100,
+        head: [94, 46], headTilt: 22, shoulder: [82, 56], hip: [48, 66],
+        farLeg: [[48, 66], [30, 80], [16, 94]], farFootAng: 55,
+        nearLeg: [[49, 67], [68, 76], [56, 94]], nearFootAng: 45,
+        farArm: [[85, 56], [88, 75], [90, 95]],
+        nearArm: [[80, 57], [82, 76], [84, 95]],
+        frontExtra: `<path d="M 48 86 H 66 M 61 81 L 67 86 L 61 91" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 3. Dumbbell Bent-Over Rows */
+      db_row: renderAthleteSVG({
+        dir: 1, shadowX: 54, shadowR: 28, groundY: 106,
+        head: [82, 30], headTilt: 24, shoulder: [68, 43], hip: [38, 60],
+        farLeg: [[42, 60], [50, 80], [50, 100]],
+        nearLeg: [[37, 61], [44, 81], [42, 102]],
+        farArm: [[70, 44], [64, 59], [74, 65]], farDb: { angle: 12, size: 1.05 },
+        nearArm: [[66, 45], [56, 61], [66, 68]], nearDb: { angle: 12, size: 1.05 },
+        frontExtra: `<path d="M 92 74 V 52 M 86 58 L 92 51 L 98 58" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 4. Dumbbell Floor Press */
+      floor_press: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 102,
+        head: [22, 86], headTilt: -80, shoulder: [38, 88], hip: [66, 90],
+        farLeg: [[66, 89], [84, 67], [98, 94]],
+        nearLeg: [[66, 91], [78, 69], [90, 96]],
+        farArm: [[42, 87], [46, 64], [48, 42]], farDb: { angle: 0, size: 1.0 },
+        nearArm: [[38, 88], [39, 64], [39, 41]], nearDb: { angle: 0, size: 1.0 },
+        frontExtra: `<path d="M 60 66 V 44 M 54 50 L 60 43 L 66 50" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 5. TRX Tricep Extensions */
+      tricep: renderAthleteSVG({
+        dir: 1, shadowX: 54, shadowR: 28, groundY: 106,
+        head: [78, 30], headTilt: 18, shoulder: [68, 45], hip: [50, 74],
+        farLeg: [[53, 74], [42, 88], [32, 100]], farFootAng: 30,
+        nearLeg: [[49, 75], [38, 90], [26, 102]], nearFootAng: 30,
+        farArm: [[70, 45], [88, 34], [74, 24]],
+        nearArm: [[66, 46], [84, 37], [68, 27]],
+        backExtra: `<line x1="8" y1="6" x2="72" y2="26" stroke="#1e293b" stroke-width="2.6"/><line x1="14" y1="6" x2="68" y2="27" stroke="#facc15" stroke-width="2"/>`,
+        frontExtra: `<path d="M 96 42 L 106 32 M 99 31 L 107 31 L 106 39" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 6. Goblet Reverse Lunges */
+      lunge: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 38, groundY: 106,
+        head: [62, 22], shoulder: [60, 40], hip: [56, 70],
+        farLeg: [[55, 70], [42, 95], [22, 98]], farFootAng: 65,
+        nearLeg: [[58, 70], [84, 72], [84, 101]],
+        farArm: [[62, 41], [72, 54], [72, 45]],
+        nearArm: [[58, 42], [68, 56], [70, 46]], nearDb: { angle: 90, size: 1.05 },
+        frontExtra: `<path d="M 32 62 H 16 M 22 57 L 15 62 L 22 67" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 7. Burpees */
+      burpee: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 26, groundY: 108,
+        head: [60, 30], shoulder: [58, 46], hip: [58, 74],
+        farLeg: [[61, 74], [65, 88], [67, 100]],
+        nearLeg: [[55, 74], [52, 88], [50, 100]],
+        farArm: [[61, 45], [66, 28], [68, 12]],
+        nearArm: [[55, 45], [50, 28], [48, 12]],
+        frontExtra: `<path d="M 88 78 V 44 M 82 50 L 88 43 L 94 50" stroke="#f97316" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 8. TRX Inverted Rows */
+      trx_row: renderAthleteSVG({
+        dir: -1, shadowX: 56, shadowR: 34, groundY: 106,
+        head: [78, 36], headTilt: -15, shoulder: [68, 50], hip: [44, 74],
+        farLeg: [[44, 74], [32, 87], [22, 99]], farFootDir: -1, farFootAng: -30,
+        nearLeg: [[42, 76], [28, 90], [16, 102]], nearFootDir: -1, nearFootAng: -30,
+        farArm: [[68, 49], [56, 48], [52, 36]],
+        nearArm: [[68, 52], [58, 58], [50, 42]],
+        backExtra: `<line x1="12" y1="6" x2="52" y2="36" stroke="#1e293b" stroke-width="2.8"/><line x1="18" y1="6" x2="50" y2="42" stroke="#facc15" stroke-width="2"/>`,
+        frontExtra: `<path d="M 42 26 L 56 32 M 52 25 L 57 32 L 49 35" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 9. Band Straight-Arm Lat Pulldowns */
+      pulldown: renderAthleteSVG({
+        dir: 1, shadowX: 42, shadowR: 24, groundY: 106,
+        head: [44, 22], headTilt: 10, shoulder: [38, 39], hip: [34, 68],
+        farLeg: [[37, 68], [43, 84], [43, 101]],
+        nearLeg: [[32, 69], [36, 85], [35, 102]],
+        farArm: [[41, 39], [60, 48], [76, 56]],
+        nearArm: [[36, 41], [56, 51], [72, 60]],
+        backExtra: `<line x1="112" y1="12" x2="76" y2="56" stroke="#2563eb" stroke-width="3"/><line x1="112" y1="16" x2="72" y2="60" stroke="#3b82f6" stroke-width="2.5"/>`,
+        frontExtra: `<path d="M 76 68 Q 66 80 50 82 M 56 77 L 49 82 L 56 87" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 10. TRX Y-Flyes / Face Pulls */
+      yfly: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 26, groundY: 106,
+        head: [60, 26], shoulder: [60, 44], hip: [60, 73],
+        farLeg: [[64, 73], [67, 88], [68, 101]],
+        nearLeg: [[56, 73], [53, 88], [52, 101]], nearFootDir: -1,
+        farArm: [[66, 44], [82, 34], [96, 22]],
+        nearArm: [[54, 44], [38, 34], [24, 22]],
+        backExtra: `<line x1="10" y1="6" x2="24" y2="22" stroke="#1e293b" stroke-width="2.5"/><line x1="110" y1="6" x2="96" y2="22" stroke="#1e293b" stroke-width="2.5"/>`,
+        frontExtra: `<path d="M 22 38 L 18 26 M 98 38 L 102 26" stroke="#f97316" stroke-width="2.8" stroke-linecap="round"/>`
+      }),
+
+      /* 11. Push-ups */
+      pushup: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 100,
+        head: [94, 52], headTilt: 18, shoulder: [80, 62], hip: [48, 72],
+        farLeg: [[48, 71], [32, 82], [18, 93]], farFootAng: 55,
+        nearLeg: [[48, 73], [30, 84], [15, 95]], nearFootAng: 55,
+        farArm: [[83, 62], [86, 78], [89, 95]],
+        nearArm: [[78, 63], [80, 79], [82, 96]],
+        frontExtra: `<path d="M 64 34 V 50 M 58 44 L 64 51 L 70 44" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 12. Glute Bridge */
+      bridge: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 102,
+        head: [20, 88], headTilt: -78, shoulder: [35, 89], hip: [64, 65],
+        farLeg: [[65, 65], [84, 61], [94, 94]],
+        nearLeg: [[63, 67], [80, 63], [88, 96]],
+        farArm: [[36, 89], [52, 92], [68, 94]],
+        nearArm: [[35, 91], [50, 95], [66, 96]],
+        frontExtra: `<path d="M 64 90 V 76 M 59 81 L 64 75 L 69 81" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 13. Clamshells */
+      clamshell: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 100,
+        head: [22, 82], headTilt: -60, shoulder: [38, 86], hip: [64, 88],
+        farLeg: [[64, 89], [86, 92], [100, 95]],
+        nearLeg: [[64, 87], [82, 65], [98, 93]],
+        farArm: [[36, 85], [26, 76], [22, 82]],
+        nearArm: [[40, 88], [52, 92], [62, 92]],
+        frontExtra: `<path d="M 74 58 Q 84 52 94 60" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" fill="none"/>`
+      }),
+
+      /* 14. Bird-Dog */
+      birddog: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 100,
+        head: [82, 52], headTilt: 15, shoulder: [68, 60], hip: [44, 62],
+        farLeg: [[44, 61], [26, 58], [10, 56]], farFootAng: 60,
+        nearLeg: [[45, 63], [46, 92], [28, 95]], nearFootAng: 60,
+        farArm: [[70, 59], [88, 56], [106, 54]],
+        nearArm: [[67, 61], [67, 78], [67, 95]],
+        frontExtra: `<path d="M 24 46 H 10 M 90 46 H 104" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>`
+      }),
+
+      /* 15. Dumbbell Thrusters */
+      thruster: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 26, groundY: 106,
+        head: [60, 34], shoulder: [60, 50], hip: [60, 76],
+        farLeg: [[64, 76], [66, 90], [67, 102]],
+        nearLeg: [[56, 76], [54, 90], [53, 102]], nearFootDir: -1,
+        farArm: [[66, 49], [72, 33], [74, 17]], farDb: { angle: 0, size: 0.95 },
+        nearArm: [[54, 49], [48, 33], [46, 17]], nearDb: { angle: 0, size: 0.95 },
+        frontExtra: `<path d="M 24 62 V 36 M 19 42 L 24 35 L 29 42" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 16. Dumbbell Curl → Arnold Press */
+      curl_press: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 24, groundY: 106,
+        head: [60, 22], shoulder: [60, 40], hip: [60, 70],
+        farLeg: [[64, 70], [65, 86], [66, 102]],
+        nearLeg: [[56, 70], [55, 86], [54, 102]], nearFootDir: -1,
+        farArm: [[66, 40], [78, 52], [82, 38]], farDb: { angle: 0, size: 0.95 },
+        nearArm: [[54, 40], [42, 52], [38, 38]], nearDb: { angle: 0, size: 0.95 },
+        frontExtra: `<path d="M 96 56 V 34 M 91 40 L 96 33 L 101 40" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 17. Dumbbell Snatch */
+      snatch: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 28, groundY: 106,
+        head: [58, 34], shoulder: [58, 50], hip: [58, 76],
+        farLeg: [[62, 76], [68, 89], [72, 102]],
+        nearLeg: [[54, 76], [48, 89], [44, 102]], nearFootDir: -1,
+        farArm: [[64, 49], [68, 31], [68, 14]], farDb: { angle: 0, size: 1.05 },
+        nearArm: [[52, 50], [38, 56], [28, 62]],
+        frontExtra: `<path d="M 90 66 V 26 M 84 32 L 90 25 L 96 32" stroke="#f97316" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 18. Plank with Shoulder Taps */
+      plank: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 100,
+        head: [92, 54], headTilt: 16, shoulder: [78, 64], hip: [46, 70],
+        farLeg: [[46, 70], [30, 82], [16, 94]], farFootAng: 55,
+        nearLeg: [[46, 72], [28, 84], [14, 96]], nearFootAng: 55,
+        farArm: [[80, 64], [82, 80], [84, 95]],
+        nearArm: [[76, 65], [72, 74], [80, 63]],
+        frontExtra: `<line x1="28" y1="54" x2="72" y2="48" stroke="#f97316" stroke-width="2.5" stroke-dasharray="4 4"/>`
+      }),
+
+      /* 19. Jumping Jacks */
+      jacks: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 30, groundY: 106,
+        head: [60, 26], shoulder: [60, 44], hip: [60, 72],
+        farLeg: [[64, 72], [74, 86], [82, 101]],
+        nearLeg: [[56, 72], [46, 86], [38, 101]], nearFootDir: -1,
+        farArm: [[66, 43], [78, 28], [86, 14]],
+        nearArm: [[54, 43], [42, 28], [34, 14]],
+        frontExtra: `<path d="M 22 36 Q 22 24 28 18 M 98 36 Q 98 24 92 18" stroke="#f97316" stroke-width="2.6" stroke-linecap="round" fill="none"/>`
+      }),
+
+      /* 20. Cat-Cow */
+      catcow: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 100,
+        head: [86, 62], headTilt: 30, shoulder: [70, 56], hip: [40, 60],
+        farLeg: [[42, 60], [42, 92], [24, 94]], farFootAng: 60,
+        nearLeg: [[38, 62], [38, 93], [20, 96]], nearFootAng: 60,
+        farArm: [[72, 57], [73, 76], [74, 94]],
+        nearArm: [[68, 58], [68, 77], [68, 95]],
+        frontExtra: `<path d="M 55 44 V 30 M 50 35 L 55 29 L 60 35" stroke="#f97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 21. Inchworm */
+      inchworm: renderAthleteSVG({
+        dir: 1, mat: true, groundY: 100,
+        head: [74, 62], headTilt: 55, shoulder: [66, 56], hip: [48, 36],
+        farLeg: [[50, 38], [40, 66], [30, 94]], farFootAng: 20,
+        nearLeg: [[46, 38], [34, 68], [22, 96]], nearFootAng: 20,
+        farArm: [[68, 56], [78, 76], [88, 94]],
+        nearArm: [[64, 58], [73, 77], [82, 95]],
+        frontExtra: `<path d="M 86 76 H 104 M 99 71 L 105 76 L 99 81" stroke="#f97316" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`
+      }),
+
+      /* 22. Corrida */
+      run: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 32, groundY: 106,
+        head: [66, 20], headTilt: 8, shoulder: [58, 38], hip: [50, 66],
+        farLeg: [[52, 66], [72, 76], [82, 98]], farFootAng: 20,
+        nearLeg: [[48, 67], [36, 80], [22, 92]], nearFootAng: 45,
+        farArm: [[61, 39], [74, 48], [84, 38]],
+        nearArm: [[55, 40], [42, 50], [34, 42]],
+        frontExtra: `<path d="M 16 34 H 32 M 12 44 H 26" stroke="#f97316" stroke-width="2.6" stroke-linecap="round"/>`
+      }),
+
+      /* 23. Genérico (Fallback) */
+      generic: renderAthleteSVG({
+        dir: 1, shadowX: 60, shadowR: 24, groundY: 106,
+        head: [60, 22], shoulder: [60, 40], hip: [60, 70],
+        farLeg: [[64, 70], [65, 86], [66, 102]],
+        nearLeg: [[56, 70], [55, 86], [54, 102]], nearFootDir: -1,
+        farArm: [[66, 40], [74, 56], [76, 72]], farDb: { angle: 0, size: 0.95 },
+        nearArm: [[54, 40], [46, 56], [44, 72]], nearDb: { angle: 0, size: 0.95 }
+      })
+    };
+
+    function getExerciseVisual(text, forcedKey = null) {
+      const t = (text || '').toLowerCase();
+      const map = [
+        { k: 'climber', re: /mountain|climber/, tip: 'Mantém a bacia nivelada sem balançar e o abdómen contraído (bracing) para proteger a lombar.' },
+        { k: 'trx_row', re: /trx.*row|inverted row/, tip: 'Puxa com os dorsais mantendo as escápulas baixas e o corpo em prancha firme.' },
+        { k: 'db_row', re: /bent-over|db row|dumbbell.*row|single-arm row|remada/, tip: 'Coluna neutra e abdómen bem ativo; puxa os cotovelos para trás sem arquear a lombar.' },
+        { k: 'floor_press', re: /floor press|supino/, tip: 'Costas totalmente apoiadas no tapete; controla a descida até os tríceps tocarem no chão.' },
+        { k: 'tricep', re: /tricep|tríceps/, tip: 'Mantém os cotovelos fixos junto ao tronco ou à cabeça e o core firme sem compensar com a lombar.' },
+        { k: 'lunge', re: /lunge|afundo/, tip: 'Dá o passo atrás com controlo, mantendo a bacia alinhada para estabilizar o glúteo médio.' },
+        { k: 'burpee', re: /burpee/, tip: 'Mantém o tronco firme na transição para o chão; evita deixar a bacia cair na prancha.' },
+        { k: 'pulldown', re: /pulldown|straight-arm/, tip: 'Braços quase esticados e tronco estável; puxa em arco usando exclusivamente os dorsais.' },
+        { k: 'yfly', re: /y-fly|face pull/, tip: 'Abre os braços de forma controlada, mantendo os ombros afastados das orelhas.' },
+        { k: 'pushup', re: /push-up|flex/, tip: 'Corpo em linha reta da cabeça aos calcanhares, glúteos e abdominais contraídos.' },
+        { k: 'bridge', re: /bridge|ponte/, tip: 'Empurra pelos calcanhares e aperta os glúteos no topo durante 2 segundos sem hiperestender a lombar.' },
+        { k: 'clamshell', re: /clamshell|concha/, tip: 'Abre o joelho superior sem rodar a bacia para trás para isolar o glúteo médio.' },
+        { k: 'birddog', re: /bird-dog|perdigueiro/, tip: 'Estica braço e perna opostos mantendo a bacia completamente nivelada e imóvel.' },
+        { k: 'thruster', re: /thruster/, tip: 'Usa o impulso das pernas e glúteos para projetar os halteres acima da cabeça com o core firme.' },
+        { k: 'curl_press', re: /curl|arnold|press/, tip: 'Evita balançar o tronco para ganhar balanço; mantém os joelhos ligeiramente destrancados.' },
+        { k: 'snatch', re: /snatch/, tip: 'Extensão explosiva da anca mantendo o haltere próximo do corpo e a coluna neutra.' },
+        { k: 'plank', re: /plank|prancha/, tip: 'Empurra o chão com os ombros e evita rodar a bacia ao tocar no ombro oposto.' },
+        { k: 'jacks', re: /jumping|high knees/, tip: 'Aterragem suave na ponta dos pés mantendo o ritmo respiratório fluido.' },
+        { k: 'catcow', re: /cat-cow|gato/, tip: 'Movimento lento e fluido para lubrificar toda a coluna sem forçar extremos.' },
+        { k: 'inchworm', re: /inchworm/, tip: 'Caminha com as mãos até uma prancha estável sem deixar a lombar ceder.' },
+        { k: 'squat', re: /squat|agachamento/, tip: 'Peito aberto, peso distribuído no meio do pé e joelhos alinhados com a ponta dos pés.' },
+        { k: 'run', re: /corrida|fartlek|caminhada|ritmo|arrefecimento/, tip: 'Cadência curta e postura direita; evita alongar à força o glúteo direito se sentires fadiga.' }
+      ];
+      if (forcedKey && EXERCISE_SVGS[forcedKey]) {
+        const found = map.find(m => m.k === forcedKey);
+        return { svg: EXERCISE_SVGS[forcedKey], tip: found ? found.tip : 'Mantém o core firme (bracing) em todo o movimento.' };
+      }
+      for (const item of map) {
+        if (item.re.test(t)) return { svg: EXERCISE_SVGS[item.k], tip: item.tip };
+      }
+      return { svg: EXERCISE_SVGS.generic, tip: 'Mantém o abdómen firme (bracing) e controla a execução para proteger a zona lombar.' };
+    }
+
+    function openExercisePreview(title, visual) {
+      document.getElementById('ex-preview-title').textContent = title;
+      document.getElementById('ex-preview-svg').innerHTML = visual.svg;
+      document.getElementById('ex-preview-tip').textContent = visual.tip;
+      document.getElementById('exercise-preview-modal').classList.remove('hidden');
+    }
+
+    function renderWarmupList() {
+      const ul = document.getElementById('aw-warmup-list');
+      if (!ul) return;
+      ul.innerHTML = WARMUP_ITEMS.map((item, idx) => {
+        const visual = getExerciseVisual(item.title, item.key);
+        return `
+          <li class="flex items-center justify-between gap-3 bg-[#0f172a]/70 border border-slate-700/60 rounded-xl p-2.5">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="min-w-[38px] text-center font-black text-sm text-[#f97316] tabular-nums shrink-0">${item.rep}</span>
+              <div class="min-w-0">
+                <div class="font-bold text-white text-xs sm:text-sm leading-tight truncate">${item.title}</div>
+                <div class="text-[11px] text-slate-400 truncate">${item.sub}</div>
+              </div>
+            </div>
+            <button type="button" data-warmup-idx="${idx}" class="w-11 h-11 rounded-lg bg-white p-1 shadow-sm shrink-0 hover:scale-105 transition cursor-zoom-in" aria-label="Ver demonstração de ${item.title}">
+              ${visual.svg}
+            </button>
+          </li>
+        `;
+      }).join('');
+
+      ul.querySelectorAll('button[data-warmup-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = WARMUP_ITEMS[Number(btn.dataset.warmupIdx)];
+          openExercisePreview(item.title, getExerciseVisual(item.title, item.key));
+        });
+      });
+    }
+
+    function parseExerciseText(text) {
+      let rep = '•';
+      let body = text;
+      const numMatch = text.match(/^(\d+(?:[–-]\d+)*)\s+(.*)$/);
+      const minMatch = text.match(/^(Min\s*\d+):?\s*(.*)$/i);
+      if (numMatch) {
+        rep = numMatch[1];
+        body = numMatch[2];
+      } else if (minMatch) {
+        rep = minMatch[1];
+        body = minMatch[2];
+      }
+      // Separa detalhe entre parênteses para subtítulo mais limpo
+      const parenMatch = body.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+      if (parenMatch) {
+        return { rep, title: parenMatch[1].trim(), sub: parenMatch[2].trim() };
+      }
+      return { rep, title: body.trim(), sub: '' };
+    }
+
+    /* =========================================================================
+       1. PLANO BASE DE 4 SEMANAS (CROSSFIT EM CASA & CORRIDA)
+       ========================================================================= */
+    const BASE_PLAN = {
+      1: {
+        name: 'Semana 1 — Base & Chipper',
+        days: {
+          1: {
+            type: 'crossfit',
+            format: "EMOM 16'",
+            title: "EMOM 16' — Força de Puxada & Core",
+            exercises: [
+              "Min 1: 10–12 TRX Inverted Rows (puxada com foco nos dorsais)",
+              "Min 2: 12–15 Band Straight-Arm Lat Pulldowns (elástico ancorado no topo)",
+              "Min 3: 10 Dumbbell Floor Press (2×10 kg ou Push-ups)",
+              "Min 4: 10 Glute Bridge (pausa 2s no topo com halter 10 kg na bacia)"
+            ],
+            note: "Executa a tarefa no início de cada minuto e descansa o que sobrar. Mantém o core firme."
+          },
+          2: {
+            type: 'crossfit',
+            format: "AMRAP 15'",
+            title: "AMRAP 15' — Braços, Ombros & Motor",
+            exercises: [
+              "8 Dumbbell Thrusters (2×5 kg ou 2×10 kg)",
+              "10 Band Face Pulls (ou TRX Y-Flyes)",
+              "12 Dumbbell Bicep Curl → Arnold Press (2×5 kg)",
+              "15 Extensão de Tríceps com Elástico (ancorado no topo)"
+            ],
+            note: "Gere o ritmo nos primeiros 5 minutos para não saturares os braços cedo demais."
+          },
+          3: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' },
+          4: {
+            type: 'run',
+            format: 'Corrida Leve',
+            title: 'Corrida Leve (Tempo do Judo)',
+            exercises: [
+              "5 min caminhada rápida / aquecimento",
+              "20 min corrida confortável (base aeróbica 130–140 bpm)",
+              "5 min arrefecimento (alongamento suave flexores da anca)"
+            ],
+            note: "Evita alongar com força o glúteo direito caso sintas qualquer fadiga lateral."
+          },
+          5: {
+            type: 'crossfit',
+            format: 'For Time',
+            title: 'Chipper "For Time" — Corpo Inteiro',
+            exercises: [
+              "50 Air Squats (agachamento livre — peso do corpo)",
+              "40 Mountain Climbers (20 por perna no tapete)",
+              "30 Dumbbell Bent-Over Rows (remada inclinada 2×10 kg)",
+              "25 Dumbbell Floor Press (supino no chão 2×10 kg)",
+              "20 TRX Tricep Extensions (extensão de tríceps no TRX)",
+              "15 Goblet Reverse Lunges (1×10 kg alternado)",
+              "10 Burpees (peito ao chão e salto vertical)"
+            ],
+            note: "Completa todas as repetições de cada exercício antes de avançar para o seguinte. Regista o tempo final!"
+          },
+          6: {
+            type: 'crossfit_opt',
+            format: 'For Time (Sáb)',
+            title: 'Chipper "For Time" (Opção Sábado)',
+            exercises: [
+              "50 Air Squats (peso do corpo)",
+              "40 Mountain Climbers (20 por perna)",
+              "30 Dumbbell Bent-Over Rows (2×10 kg)",
+              "25 Dumbbell Floor Press (2×10 kg)",
+              "20 TRX Tricep Extensions",
+              "15 Goblet Reverse Lunges (1×10 kg)",
+              "10 Burpees"
+            ],
+            note: "Faz apenas se não treinaste na sexta-feira."
+          },
+          0: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' }
+        }
+      },
+      2: {
+        name: 'Semana 2 — Intensidade & Escada',
+        days: {
+          1: {
+            type: 'crossfit',
+            format: '4 RFT',
+            title: '4 RFT — Puxada & Blindagem Pélvica',
+            exercises: [
+              "12 TRX Inverted Rows",
+              "15 Band Straight-Arm Lat Pulldowns",
+              "10 Push-ups (tempo controlado)",
+              "12 Glute Bridge c/ pausa 2s (1×10 kg)"
+            ],
+            note: "4 rondas no menor tempo possível mantendo a técnica limpa na lombar."
+          },
+          2: {
+            type: 'crossfit',
+            format: 'For Time',
+            title: 'Ladder 2-4-6-8-10-12',
+            exercises: [
+              "2-4-6-8-10-12 Dumbbell Snatch Alternado (1×10 kg)",
+              "2-4-6-8-10-12 TRX Inverted Rows",
+              "2-4-6-8-10-12 Push-ups"
+            ],
+            note: "Faz 2 reps de cada, depois 4 de cada, 6, 8, 10 até 12."
+          },
+          3: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' },
+          4: {
+            type: 'run',
+            format: 'Fartlek',
+            title: 'Corrida Fartlek (25–30 min)',
+            exercises: [
+              "5 min corrida muito leve",
+              "6 × [1 min ritmo forte / 2 min corrida leve]",
+              "5 min arrefecimento"
+            ],
+            note: "Ótimo estímulo para o VO2 máx aproveitando a hora do judo."
+          },
+          5: {
+            type: 'crossfit',
+            format: 'EMOM 15\'',
+            title: 'Death By Thrusters + Core',
+            exercises: [
+              "Death By DB Thrusters (2×5 kg): Min 1 = 1 rep, Min 2 = 2 reps... até falhar o minuto",
+              "3 Rondas Core: 45s Prancha com taps no ombro",
+              "10 Bird-Dog por lado (pausa 2s)",
+              "15 Clamshells por lado (glúteo médio)"
+            ],
+            note: "Aproveita os primeiros minutos leves para respirar fundo e controlar a bacia."
+          },
+          6: {
+            type: 'crossfit_opt',
+            format: 'EMOM (Sáb)',
+            title: 'Death By Thrusters + Core (Opção Sábado)',
+            exercises: [
+              "Death By DB Thrusters (2×5 kg)",
+              "3 Rondas Core: Prancha taps, Bird-Dog e Clamshells"
+            ],
+            note: "Faz apenas se não treinaste na sexta-feira."
+          },
+          0: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' }
+        }
+      },
+      3: {
+        name: 'Semana 3 — Volume & Tabata',
+        days: {
+          1: {
+            type: 'crossfit',
+            format: 'For Time',
+            title: 'Ladder Descendente 15-12-9-6-3',
+            exercises: [
+              "15-12-9-6-3 TRX Inverted Rows",
+              "15-12-9-6-3 Dumbbell Goblet Squats (1×10 kg)",
+              "15-12-9-6-3 Band Straight-Arm Pulldowns"
+            ],
+            note: "As duas primeiras rondas são as mais exigentes; acelera a partir dos 9."
+          },
+          2: {
+            type: 'crossfit',
+            format: 'Tabata',
+            title: "EMOM 12' + Tabata Finisher (4')",
+            exercises: [
+              "Min 1: 12 Dumbbell Floor Press (2×10 kg)",
+              "Min 2: 12 Dumbbell Bicep Curl (2×5 kg)",
+              "Min 3: 15 Band Tricep Extensions",
+              "Tabata (8× 20s/10s): High Knees ou Burpees sem salto"
+            ],
+            note: "Faz 4 rondas do EMOM (12 min), descansa 2 min e termina com o Tabata."
+          },
+          3: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' },
+          4: {
+            type: 'run',
+            format: 'Progressiva',
+            title: 'Corrida Progressiva (30 min)',
+            exercises: [
+              "10 min ritmo suave",
+              "10 min ritmo moderado",
+              "10 min ritmo ligeiramente mais vivo"
+            ],
+            note: "Mantém a cadência curta e postura direita."
+          },
+          5: {
+            type: 'crossfit',
+            format: "AMRAP 20'",
+            title: "AMRAP 20' — Resistência Total",
+            exercises: [
+              "10 Dumbbell Bent-Over Rows (2×10 kg)",
+              "12 Reverse Lunges alternados",
+              "15 Air Squats",
+              "20 Mountain Climbers (total)",
+              "10 Glute Bridge (pausa 2s)"
+            ],
+            note: "Ritmo constante durante os 20 minutos completos."
+          },
+          6: {
+            type: 'crossfit_opt',
+            format: "AMRAP 20' (Sáb)",
+            title: "AMRAP 20' (Opção Sábado)",
+            exercises: [
+              "10 DB Rows (2×10 kg)", "12 Reverse Lunges", "15 Air Squats",
+              "20 Mountain Climbers", "10 Glute Bridge"
+            ],
+            note: "Faz apenas se não treinaste na sexta-feira."
+          },
+          0: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' }
+        }
+      },
+      4: {
+        name: 'Semana 4 — Força & Desafio Final',
+        days: {
+          1: {
+            type: 'crossfit',
+            format: "AMRAP 16'",
+            title: "AMRAP 16' — Força Controlada",
+            exercises: [
+              "8 TRX Y-Flyes (lento)",
+              "10 Dumbbell Single-Arm Row por braço (10 kg)",
+              "10 Push-ups (descida 3s)",
+              "10 Bird-Dog por lado"
+            ],
+            note: "Foco total na qualidade muscular e estabilização pélvica."
+          },
+          2: {
+            type: 'crossfit',
+            format: '5 RFT',
+            title: '5 RFT — Curto & Intenso',
+            exercises: [
+              "8 Dumbbell Thrusters (2×5 kg)",
+              "10 Band Face Pulls",
+              "8 Burpees"
+            ],
+            note: "Alta intensidade com volume controlado."
+          },
+          3: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' },
+          4: {
+            type: 'run',
+            format: 'Corrida Leve',
+            title: 'Corrida Leve de Recuperação (25 min)',
+            exercises: [
+              "25 min corrida confortável em ritmo de conversa"
+            ],
+            note: "Prepara as pernas para o desafio final da semana."
+          },
+          5: {
+            type: 'crossfit',
+            format: 'For Time',
+            title: 'Chipper Invertido — Desafio Final',
+            exercises: [
+              "10 Burpees",
+              "15 Goblet Reverse Lunges (1×10 kg)",
+              "20 TRX Tricep Extensions",
+              "25 Dumbbell Floor Press (2×10 kg)",
+              "30 Dumbbell Bent-Over Rows (2×10 kg)",
+              "40 Mountain Climbers",
+              "50 Air Squats"
+            ],
+            note: "Compara o teu tempo final com o Chipper da Semana 1!"
+          },
+          6: {
+            type: 'crossfit_opt',
+            format: 'For Time (Sáb)',
+            title: 'Chipper Invertido (Opção Sábado)',
+            exercises: [
+              "10 Burpees", "15 Lunges", "20 TRX Tricep", "25 Floor Press",
+              "30 DB Rows", "40 Mountain Climbers", "50 Air Squats"
+            ],
+            note: "Faz apenas se não treinaste na sexta-feira."
+          },
+          0: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' }
+        }
+      }
+    };
+
+    /* =========================================================================
+       2. ESTADO & PERSISTÊNCIA (localStorage)
+       ========================================================================= */
+    const STORAGE_KEY = 'treinotracker_v2';
+    const state = {
+      logs: {},         // { "YYYY-MM-DD": { completed, result, soreness, notes, title } }
+      images: {},       // { "YYYY-MM-DD": "data:image/..." }
+      checklists: {},   // { "YYYY-MM-DD": [bool, ...] }
+      customWeeks: {},  // { 1..4: weekObj }
+      autoUpdateWeek: false,
+      lastCheckedWeekKey: null,
+      calView: 'month',
+      calDate: new Date(),
+      activePlanWeek: 1,
+      selectedDateKey: null
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        state.logs = parsed.logs || {};
+        state.images = parsed.images || {};
+        state.checklists = parsed.checklists || {};
+        state.customWeeks = parsed.customWeeks || {};
+        state.autoUpdateWeek = !!parsed.autoUpdateWeek;
+        state.lastCheckedWeekKey = parsed.lastCheckedWeekKey || null;
+      } catch (e) {
+        console.warn('Erro ao ler localStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          logs: state.logs,
+          images: state.images,
+          checklists: state.checklists,
+          customWeeks: state.customWeeks,
+          autoUpdateWeek: state.autoUpdateWeek,
+          lastCheckedWeekKey: state.lastCheckedWeekKey
+        }));
+      } catch (e) {
+        showToast('Espaço local cheio. Remove uma imagem antiga para libertar espaço.', 'error');
+      }
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600' : 'bg-emerald-600';
+      el.className = `${bg} text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xl pointer-events-auto animate-fade`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 250);
+      }, 3000);
+    }
+
+    function formatDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getCycleWeekNumber(date) {
+      const start = new Date(date.getFullYear(), 0, 1);
+      const diffDays = Math.floor((date - start) / 86400000);
+      const weekNum = Math.ceil((diffDays + start.getDay() + 1) / 7);
+      return ((weekNum - 1) % 4) + 1;
+    }
+
+    function getWorkoutForDate(date) {
+      const cycleWeek = getCycleWeekNumber(date);
+      const weekObj = state.customWeeks[cycleWeek] || BASE_PLAN[cycleWeek];
+      return { cycleWeek, ...weekObj.days[date.getDay()] };
+    }
+
+    /* =========================================================================
+       3. NAVEGAÇÃO PRINCIPAL
+       ========================================================================= */
+    function switchMainTab(tab) {
+      document.querySelectorAll('.tab-content').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'nav-btn px-4 py-2 rounded-lg text-xs font-bold bg-[#f97316] text-white shadow transition'
+          : 'nav-btn px-4 py-2 rounded-lg text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-700/60 transition';
+      });
+
+      document.querySelectorAll('.mnav-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = active
+          ? 'mnav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-[#f97316] font-bold text-[11px]'
+          : 'mnav-btn flex flex-col items-center gap-1 py-1 rounded-xl text-slate-400 font-semibold text-[11px]';
+      });
+
+      if (tab === 'calendar') renderCalendar();
+      if (tab === 'plan') renderPlanCards(state.activePlanWeek);
+      if (tab === 'progress') renderProgress();
+    }
+
+    /* =========================================================================
+       4. CALENDÁRIO (MÊS / SEMANA)
+       ========================================================================= */
+    function renderCalendar() {
+      const grid = document.getElementById('calendar-grid');
+      const titleEl = document.getElementById('calendar-title');
+      grid.innerHTML = '';
+
+      const todayKey = formatDateKey(new Date());
+      const ref = new Date(state.calDate);
+      let dates = [];
+
+      if (state.calView === 'month') {
+        titleEl.textContent = ref.toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' });
+        const year = ref.getFullYear();
+        const month = ref.getMonth();
+        const firstDay = new Date(year, month, 1);
+        const startOffset = (firstDay.getDay() + 6) % 7; // Segunda = 0
+        const startDate = new Date(year, month, 1 - startOffset);
+        for (let i = 0; i < 42; i++) {
+          const d = new Date(startDate);
+          d.setDate(startDate.getDate() + i);
+          dates.push({ date: d, inMonth: d.getMonth() === month });
+        }
+      } else {
+        const startOffset = (ref.getDay() + 6) % 7;
+        const monday = new Date(ref);
+        monday.setDate(ref.getDate() - startOffset);
+        const sunday = new Date(monday);
+        sunday.setDate(monday.getDate() + 6);
+        titleEl.textContent = `${monday.getDate()} ${monday.toLocaleDateString('pt-PT', { month: 'short' })} – ${sunday.getDate()} ${sunday.toLocaleDateString('pt-PT', { month: 'short' })}`;
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(monday);
+          d.setDate(monday.getDate() + i);
+          dates.push({ date: d, inMonth: true });
+        }
+      }
+
+      dates.forEach(({ date, inMonth }) => {
+        const key = formatDateKey(date);
+        const workout = getWorkoutForDate(date);
+        const log = state.logs[key];
+        const isToday = key === todayKey;
+        const hasImg = !!state.images[key];
+
+        let dotColor = 'bg-slate-600';
+        if (log?.completed) dotColor = 'bg-emerald-400';
+        else if (workout.type === 'crossfit' || workout.type === 'crossfit_opt') dotColor = 'bg-[#f97316]';
+        else if (workout.type === 'run') dotColor = 'bg-sky-400';
+
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = `text-left rounded-xl p-2 sm:p-2.5 border transition active:scale-95 flex flex-col justify-between ${
+          state.calView === 'week' ? 'min-h-[110px]' : 'min-h-[68px] sm:min-h-[86px]'
+        } ${
+          isToday
+            ? 'bg-[#1e293b] border-[#f97316] ring-1 ring-[#f97316]'
+            : inMonth
+              ? 'bg-[#1e293b]/80 border-slate-700/70 hover:border-slate-500'
+              : 'bg-[#0f172a]/50 border-slate-800/60 opacity-45'
+        }`;
+
+        cell.innerHTML = `
+          <div class="flex items-center justify-between w-full">
+            <span class="text-xs sm:text-sm font-extrabold ${isToday ? 'text-[#fb923c]' : 'text-slate-200'}">${date.getDate()}</span>
+            <div class="flex items-center gap-1">
+              ${hasImg ? '<span class="text-[10px]" title="Infografia anexada">🖼️</span>' : ''}
+              <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+            </div>
+          </div>
+          <div class="mt-1">
+            <div class="text-[10px] sm:text-[11px] font-bold leading-tight line-clamp-2 ${workout.type === 'rest' ? 'text-slate-500' : 'text-slate-200'}">
+              ${workout.format}
+            </div>
+            ${log?.completed ? '<div class="text-[9px] font-extrabold text-emerald-400 mt-0.5">✓ Feito</div>' : ''}
+          </div>
+        `;
+        cell.addEventListener('click', () => openActiveWorkout(date));
+        grid.appendChild(cell);
+      });
+    }
+
+    /* =========================================================================
+       5. PLANO 4 SEMANAS
+       ========================================================================= */
+    function renderPlanCards(weekNum) {
+      state.activePlanWeek = weekNum;
+      document.querySelectorAll('.plan-week-btn').forEach(btn => {
+        const active = Number(btn.dataset.planweek) === weekNum;
+        btn.className = active
+          ? 'plan-week-btn px-3.5 py-2 rounded-xl text-xs font-extrabold bg-[#f97316] text-white shadow transition'
+          : 'plan-week-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition';
+      });
+
+      const container = document.getElementById('plan-cards-container');
+      const weekData = state.customWeeks[weekNum] || BASE_PLAN[weekNum];
+      const daysToShow = [
+        { dow: 1, label: 'Segunda-feira • Puxada / Core' },
+        { dow: 2, label: 'Terça-feira • Braços / Metabólico' },
+        { dow: 4, label: 'Quinta-feira • Corrida / Cardio' },
+        { dow: 5, label: 'Sexta / Sábado • Corpo Inteiro' }
+      ];
+
+      container.innerHTML = '';
+      daysToShow.forEach(({ dow, label }) => {
+        const w = weekData.days[dow];
+        const card = document.createElement('div');
+        card.className = 'bg-[#1e293b] border border-slate-700/80 hover:border-[#f97316] rounded-2xl p-4 sm:p-5 flex flex-col justify-between gap-3 cursor-pointer transition active:scale-[0.99] shadow-lg';
+        card.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">${label}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${w.type === 'run' ? 'bg-sky-500/20 text-sky-300' : 'bg-[#f97316]/20 text-[#fb923c]'}">${w.format}</span>
+            </div>
+            <h3 class="text-base font-extrabold text-white mb-2.5">${w.title}</h3>
+            <ul class="space-y-1 text-xs text-slate-300">
+              ${w.exercises.map(ex => `<li class="flex items-start gap-2"><span class="text-[#f97316] font-bold">•</span><span>${ex}</span></li>`).join('')}
+            </ul>
+          </div>
+          <div class="pt-3 border-t border-slate-700/70 flex items-center justify-between text-xs font-bold text-[#fb923c]">
+            <span>Abrir Treino Ativo + Cronómetro</span>
+            <span>→</span>
+          </div>
+        `;
+        card.addEventListener('click', () => {
+          // Abre o Treino Ativo associado à data de hoje com os dados deste cartão
+          openActiveWorkout(new Date(), { cycleWeek: weekNum, ...w });
+        });
+        container.appendChild(card);
+      });
+    }
+
+    /* =========================================================================
+       6. CRONÓMETRO CROSSFIT (WEB AUDIO API)
+       ========================================================================= */
+    const timer = {
+      mode: 'fortime',
+      running: false,
+      interval: null,
+      elapsedSec: 0,
+      totalSec: 900,
+      remainingSec: 900,
+      tabataRound: 1,
+      tabataWork: true,
+      tabataSec: 20
+    };
+
+    function playBeep(freq = 880, dur = 0.14) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (Ctx) {
+          const ctx = new Ctx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.18, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + dur);
+        }
+      } catch (e) {}
+      const card = document.getElementById('aw-timer-card');
+      if (card) {
+        card.classList.remove('timer-flash');
+        void card.offsetWidth;
+        card.classList.add('timer-flash');
+      }
+    }
+
+    function formatMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function setTimerMode(mode, mins) {
+      timer.mode = mode;
+      document.querySelectorAll('.tmode-btn').forEach(btn => {
+        const active = btn.dataset.tmode === mode;
+        btn.className = active
+          ? 'tmode-btn py-1.5 rounded-lg text-[11px] font-extrabold bg-[#f97316] text-white transition'
+          : 'tmode-btn py-1.5 rounded-lg text-[11px] font-bold text-slate-400 hover:text-white transition';
+      });
+      if (typeof mins === 'number' && !isNaN(mins)) {
+        document.getElementById('timer-mins-input').value = mins;
+      }
+      const minsWrap = document.getElementById('timer-mins-wrap');
+      if (mode === 'amrap' || mode === 'emom') minsWrap.classList.remove('hidden');
+      else minsWrap.classList.add('hidden');
+      resetTimer();
+    }
+
+    function updateTimerDisplay() {
+      const disp = document.getElementById('timer-display');
+      const phase = document.getElementById('timer-phase-label');
+      const round = document.getElementById('timer-round-label');
+
+      if (timer.mode === 'fortime') {
+        disp.textContent = formatMMSS(timer.elapsedSec);
+        phase.textContent = timer.running ? 'EM CURSO' : 'FOR TIME';
+        phase.className = 'font-extrabold uppercase tracking-widest text-[#fb923c]';
+        round.textContent = 'Crescente';
+      } else if (timer.mode === 'amrap') {
+        disp.textContent = formatMMSS(timer.remainingSec);
+        phase.textContent = timer.running ? 'TRABALHO' : 'AMRAP';
+        phase.className = 'font-extrabold uppercase tracking-widest text-[#fb923c]';
+        round.textContent = 'Decrescente';
+      } else if (timer.mode === 'emom') {
+        const inMin = timer.elapsedSec % 60;
+        const curMin = Math.min(Math.floor(timer.elapsedSec / 60) + 1, Math.floor(timer.totalSec / 60));
+        disp.textContent = formatMMSS(60 - inMin);
+        phase.textContent = timer.running ? 'PRÓXIMO MINUTO' : 'EMOM';
+        phase.className = 'font-extrabold uppercase tracking-widest text-[#fb923c]';
+        round.textContent = `Minuto ${curMin} / ${Math.floor(timer.totalSec / 60)}`;
+      } else if (timer.mode === 'tabata') {
+        disp.textContent = formatMMSS(timer.tabataSec);
+        phase.textContent = timer.tabataWork ? 'TRABALHO (20s)' : 'DESCANSO (10s)';
+        phase.className = timer.tabataWork
+          ? 'font-extrabold uppercase tracking-widest text-emerald-400'
+          : 'font-extrabold uppercase tracking-widest text-rose-400';
+        round.textContent = `Ronda ${timer.tabataRound} / 8`;
+      }
+    }
+
+    function resetTimer() {
+      clearInterval(timer.interval);
+      timer.running = false;
+      const mins = Math.max(1, parseInt(document.getElementById('timer-mins-input').value, 10) || 15);
+      timer.totalSec = mins * 60;
+      timer.elapsedSec = 0;
+      timer.remainingSec = timer.totalSec;
+      timer.tabataRound = 1;
+      timer.tabataWork = true;
+      timer.tabataSec = 20;
+      document.getElementById('timer-start-btn').classList.remove('hidden');
+      document.getElementById('timer-pause-btn').classList.add('hidden');
+      updateTimerDisplay();
+    }
+
+    function startTimer() {
+      if (timer.running) return;
+      timer.running = true;
+      playBeep(880, 0.15);
+      document.getElementById('timer-start-btn').classList.add('hidden');
+      document.getElementById('timer-pause-btn').classList.remove('hidden');
+
+      timer.interval = setInterval(() => {
+        if (timer.mode === 'fortime') {
+          timer.elapsedSec++;
+        } else if (timer.mode === 'amrap') {
+          timer.elapsedSec++;
+          timer.remainingSec--;
+          if (timer.remainingSec <= 3 && timer.remainingSec > 0) playBeep(660, 0.08);
+          if (timer.remainingSec <= 0) {
+            playBeep(1046, 0.4);
+            pauseTimer();
+            showToast('AMRAP terminado!');
+          }
+        } else if (timer.mode === 'emom') {
+          timer.elapsedSec++;
+          const remInMin = 60 - (timer.elapsedSec % 60);
+          if (remInMin <= 3 && remInMin > 0) playBeep(660, 0.08);
+          if (timer.elapsedSec % 60 === 0 && timer.elapsedSec < timer.totalSec) playBeep(980, 0.22);
+          if (timer.elapsedSec >= timer.totalSec) {
+            playBeep(1046, 0.4);
+            pauseTimer();
+            showToast('EMOM concluído!');
+          }
+        } else if (timer.mode === 'tabata') {
+          timer.elapsedSec++;
+          timer.tabataSec--;
+          if (timer.tabataSec <= 0) {
+            if (timer.tabataWork) {
+              timer.tabataWork = false;
+              timer.tabataSec = 10;
+              playBeep(520, 0.2);
+            } else {
+              if (timer.tabataRound >= 8) {
+                playBeep(1046, 0.4);
+                pauseTimer();
+                showToast('Tabata concluído!');
+              } else {
+                timer.tabataRound++;
+                timer.tabataWork = true;
+                timer.tabataSec = 20;
+                playBeep(980, 0.22);
+              }
+            }
+          }
+        }
+        updateTimerDisplay();
+      }, 1000);
+      updateTimerDisplay();
+    }
+
+    function pauseTimer() {
+      clearInterval(timer.interval);
+      timer.running = false;
+      document.getElementById('timer-start-btn').classList.remove('hidden');
+      document.getElementById('timer-pause-btn').classList.add('hidden');
+      updateTimerDisplay();
+    }
+
+    /* =========================================================================
+       7. ECRÃ DE TREINO ATIVO (SECOND SCREEN)
+       ========================================================================= */
+    function autoConfigureTimer(formatStr) {
+      const f = (formatStr || '').toLowerCase();
+      if (f.includes('tabata')) return setTimerMode('tabata');
+      if (f.includes('emom') || f.includes('death by')) {
+        const m = f.match(/(\d+)/);
+        return setTimerMode('emom', m ? parseInt(m[1], 10) : 16);
+      }
+      if (f.includes('amrap')) {
+        const m = f.match(/(\d+)/);
+        return setTimerMode('amrap', m ? parseInt(m[1], 10) : 15);
+      }
+      return setTimerMode('fortime');
+    }
+
+    function switchAwTab(tab) {
+      document.querySelectorAll('.awtab-btn').forEach(btn => {
+        const active = btn.dataset.awtab === tab;
+        btn.className = active
+          ? 'awtab-btn px-3 py-2.5 text-xs sm:text-sm font-extrabold border-b-2 border-[#f97316] text-white transition'
+          : 'awtab-btn px-3 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-400 hover:text-white transition';
+      });
+      document.getElementById('aw-exercises-tab').classList.toggle('hidden', tab !== 'exercises');
+      document.getElementById('aw-infographic-tab').classList.toggle('hidden', tab !== 'infographic');
+    }
+
+    function setSorenessUI(val) {
+      const v = Number(val) || 1;
+      document.getElementById('log-soreness').value = String(v);
+      document.querySelectorAll('.sore-btn').forEach(btn => {
+        const active = Number(btn.dataset.sore) === v;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-[#f97316]', active);
+        btn.classList.toggle('bg-[#f97316]/20', active);
+      });
+    }
+
+    function openActiveWorkout(date, customWorkoutOverride = null) {
+      const key = formatDateKey(date);
+      state.selectedDateKey = key;
+      const workout = customWorkoutOverride || getWorkoutForDate(date);
+      const log = state.logs[key] || {};
+
+      document.getElementById('aw-date-label').textContent = date.toLocaleDateString('pt-PT', {
+        weekday: 'long', day: 'numeric', month: 'long'
+      });
+      document.getElementById('aw-week-badge').textContent = `Semana ${workout.cycleWeek}`;
+      document.getElementById('aw-title').textContent = workout.title;
+      document.getElementById('aw-format-badge').textContent = workout.format;
+
+      const isRest = workout.type === 'rest';
+      document.getElementById('aw-rest-panel').classList.toggle('hidden', !isRest);
+      document.getElementById('aw-timer-panel').classList.toggle('hidden', isRest);
+      document.getElementById('aw-tabs-bar').classList.toggle('hidden', isRest);
+      document.getElementById('aw-exercises-tab').classList.toggle('hidden', isRest);
+      document.getElementById('aw-infographic-tab').classList.add('hidden');
+
+      if (!isRest) {
+        switchAwTab('exercises');
+        autoConfigureTimer(workout.format);
+        renderWarmupList();
+
+        const exList = document.getElementById('aw-exercises-list');
+        const exercises = workout.exercises || [];
+
+        exList.innerHTML = exercises.map((ex, idx) => {
+          const parsed = parseExerciseText(ex);
+          const visual = getExerciseVisual(ex);
+          return `
+            <li class="flex items-center justify-between gap-3 p-3 sm:p-3.5 rounded-2xl bg-[#1e293b] border border-slate-700/80 hover:border-slate-600 transition shadow-sm">
+              <div class="flex items-center gap-3 min-w-0 flex-1">
+                <div class="min-w-[48px] text-center font-black text-2xl sm:text-3xl leading-none tabular-nums text-[#f97316] shrink-0">${parsed.rep}</div>
+                <div class="min-w-0 flex-1">
+                  <div class="text-sm sm:text-base font-extrabold leading-snug text-white">${parsed.title}</div>
+                  ${parsed.sub ? `<div class="text-xs text-slate-400 mt-0.5 leading-snug">${parsed.sub}</div>` : ''}
+                </div>
+              </div>
+              <button type="button" data-ex-idx="${idx}" class="w-[68px] h-[68px] sm:w-[76px] sm:h-[76px] rounded-xl bg-white p-1.5 shadow-sm shrink-0 hover:scale-105 transition cursor-zoom-in flex items-center justify-center" aria-label="Ampliar ilustração de ${parsed.title}">
+                ${visual.svg}
+              </button>
+            </li>
+          `;
+        }).join('');
+
+        exList.querySelectorAll('button[data-ex-idx]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const exText = exercises[Number(btn.dataset.exIdx)];
+            const parsed = parseExerciseText(exText);
+            openExercisePreview(parsed.title, getExerciseVisual(exText));
+          });
+        });
+
+        const noteText = workout.note || 'Mantém o core firme (bracing) em todos os movimentos.';
+        document.getElementById('aw-mobile-note').textContent = noteText;
+        document.getElementById('aw-desktop-note').textContent = noteText;
+      }
+
+      // Imagem anexada
+      const imgData = state.images[key];
+      const imgWrap = document.getElementById('aw-image-wrap');
+      const imgPrev = document.getElementById('aw-image-preview');
+      const imgEmpty = document.getElementById('aw-image-empty');
+      if (imgData) {
+        imgPrev.src = imgData;
+        imgWrap.classList.remove('hidden');
+        imgEmpty.classList.add('hidden');
+      } else {
+        imgPrev.src = '';
+        imgWrap.classList.add('hidden');
+        imgEmpty.classList.remove('hidden');
+      }
+
+      document.getElementById('log-result').value = log.result || '';
+      setSorenessUI(log.soreness || 1);
+      document.getElementById('log-notes').value = log.notes || '';
+
+      document.getElementById('active-workout-modal').classList.remove('hidden');
+    }
+
+    function closeActiveWorkout() {
+      pauseTimer();
+      document.getElementById('active-workout-modal').classList.add('hidden');
+      state.selectedDateKey = null;
+    }
+
+    /* =========================================================================
+       8. PROGRESSO & HISTÓRICO
+       ========================================================================= */
+    function renderProgress() {
+      const entries = Object.entries(state.logs)
+        .filter(([, l]) => l.completed)
+        .sort((a, b) => b[0].localeCompare(a[0]));
+
+      const now = new Date();
+      const curMonthPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const monthCount = entries.filter(([k]) => k.startsWith(curMonthPrefix)).length;
+
+      // Streak semanal (segunda a domingo da semana atual)
+      const monday = new Date(now);
+      monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+      monday.setHours(0, 0, 0, 0);
+      const weekCount = entries.filter(([k]) => new Date(k + 'T00:00:00') >= monday).length;
+
+      document.getElementById('stat-month-count').textContent = String(monthCount);
+      document.getElementById('stat-week-streak').textContent = `${weekCount} / 4`;
+      document.getElementById('stat-total-count').textContent = String(entries.length);
+
+      const recent = entries.slice(0, 7);
+      if (recent.length > 0) {
+        const avg = recent.reduce((acc, [, l]) => acc + (Number(l.soreness) || 1), 0) / recent.length;
+        const avgEl = document.getElementById('stat-soreness-avg');
+        avgEl.textContent = `${avg.toFixed(1)} / 5`;
+        avgEl.className = `text-2xl font-black mt-2 ${avg <= 1.8 ? 'text-emerald-400' : avg <= 3 ? 'text-amber-400' : 'text-rose-400'}`;
+        document.getElementById('stat-soreness-label').textContent = avg <= 1.8 ? 'Excelente controlo' : 'Monitorizar carga';
+      } else {
+        document.getElementById('stat-soreness-avg').textContent = '—';
+        document.getElementById('stat-soreness-label').textContent = 'Sem registos ainda';
+      }
+
+      const listEl = document.getElementById('history-list');
+      if (entries.length === 0) {
+        listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Ainda não tens treinos concluídos. Clica num dia no Calendário para registar o primeiro!</p>';
+        return;
+      }
+
+      listEl.innerHTML = entries.map(([key, l]) => `
+        <div class="bg-[#0f172a] border border-slate-700/80 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-[11px] font-bold text-[#fb923c]">${key}</span>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${l.soreness <= 2 ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}">Dor: ${l.soreness || 1}/5</span>
+            </div>
+            <div class="text-sm font-extrabold text-white mt-0.5">${l.title || 'Treino'}</div>
+            ${l.notes ? `<p class="text-xs text-slate-400 mt-0.5">${l.notes}</p>` : ''}
+          </div>
+          <div class="text-xs font-extrabold text-sky-300 bg-slate-800/80 px-3 py-1.5 rounded-lg self-start sm:self-center">
+            ${l.result || 'Concluído'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       9. ATUALIZAÇÃO SEMANAL AUTOMÁTICA VIA REDE (GEMINI API)
+       ========================================================================= */
+    async function fetchWithBackoff(url, options, retries = 3) {
+      let delay = 1000;
+      for (let i = 0; i < retries; i++) {
+        const res = await fetch(url, options);
+        if (res.ok) return res;
+        if (i < retries - 1) {
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        } else {
+          throw new Error(`HTTP ${res.status}`);
+        }
+      }
+    }
+
+    async function generateWeeklyPlanWithAI(targetWeekNum) {
+      const btn = document.getElementById('ai-update-week-btn');
+      const label = document.getElementById('ai-update-btn-label');
+      btn.disabled = true;
+      label.textContent = 'A atualizar pela rede...';
+
+      const prompt = `Gera 3 treinos CrossFit em casa variados e 1 corrida em Português de Portugal para a Semana ${targetWeekNum}.
+Material disponível: TRX, elástico ancorado na parede, tapete, halteres de 5kg e 10kg.
+Foco: proteção lombar e glúteo médio (evitar impacto excessivo na lombar, incluir bracing).
+Horário:
+- mon: Segunda-feira (Puxada / Core)
+- tue: Terça-feira (Braços / Metabólico)
+- thu: Quinta-feira (Corrida / Cardio 25-30 min)
+- fri: Sexta/Sábado (Corpo Inteiro WOD: Chipper, AMRAP, EMOM, RFT ou Ladder)
+Devolve apenas JSON válido no esquema pedido.`;
+
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          responseSchema: {
+            type: "OBJECT",
+            properties: {
+              name: { type: "STRING" },
+              mon: { type: "OBJECT", properties: { format: { type: "STRING" }, title: { type: "STRING" }, exercises: { type: "ARRAY", items: { type: "STRING" } }, note: { type: "STRING" } }, required: ["format", "title", "exercises", "note"] },
+              tue: { type: "OBJECT", properties: { format: { type: "STRING" }, title: { type: "STRING" }, exercises: { type: "ARRAY", items: { type: "STRING" } }, note: { type: "STRING" } }, required: ["format", "title", "exercises", "note"] },
+              thu: { type: "OBJECT", properties: { format: { type: "STRING" }, title: { type: "STRING" }, exercises: { type: "ARRAY", items: { type: "STRING" } }, note: { type: "STRING" } }, required: ["format", "title", "exercises", "note"] },
+              fri: { type: "OBJECT", properties: { format: { type: "STRING" }, title: { type: "STRING" }, exercises: { type: "ARRAY", items: { type: "STRING" } }, note: { type: "STRING" } }, required: ["format", "title", "exercises", "note"] }
+            },
+            required: ["name", "mon", "tue", "thu", "fri"]
+          }
+        }
+      };
+
+      try {
+        const res = await fetchWithBackoff(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Resposta vazia');
+        const g = JSON.parse(text);
+
+        state.customWeeks[targetWeekNum] = {
+          name: g.name || `Semana ${targetWeekNum} (IA)`,
+          days: {
+            1: { type: 'crossfit', ...g.mon },
+            2: { type: 'crossfit', ...g.tue },
+            3: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' },
+            4: { type: 'run', ...g.thu },
+            5: { type: 'crossfit', ...g.fri },
+            6: { type: 'crossfit_opt', format: `${g.fri.format} (Sáb)`, title: `${g.fri.title} (Opção Sábado)`, exercises: g.fri.exercises, note: 'Flexível: faz apenas se não treinaste na sexta-feira.' },
+            0: { type: 'rest', format: 'Descanso', title: 'Descanso Total', exercises: [], note: '' }
+          }
+        };
+        state.lastCheckedWeekKey = `${new Date().getFullYear()}-W${targetWeekNum}`;
+        saveState();
+        renderCalendar();
+        renderPlanCards(targetWeekNum);
+        showToast(`Semana ${targetWeekNum} atualizada com novos WODs!`);
+      } catch (e) {
+        showToast('Sem ligação à rede ou erro na IA. A manter o plano local.', 'error');
+      } finally {
+        btn.disabled = false;
+        label.textContent = 'Atualizar Semana pela Rede (IA)';
+      }
+    }
+
+    /* =========================================================================
+       10. INICIALIZAÇÃO E EVENT LISTENERS
+       ========================================================================= */
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderCalendar();
+      renderPlanCards(1);
+      resetTimer();
+
+      // Auto-update toggle
+      const autoToggle = document.getElementById('auto-update-week-toggle');
+      autoToggle.checked = state.autoUpdateWeek;
+      autoToggle.addEventListener('change', (e) => {
+        state.autoUpdateWeek = e.target.checked;
+        saveState();
+      });
+
+      const curWeek = getCycleWeekNumber(new Date());
+      const curWeekKey = `${new Date().getFullYear()}-W${curWeek}`;
+      if (state.autoUpdateWeek && state.lastCheckedWeekKey !== curWeekKey) {
+        generateWeeklyPlanWithAI(curWeek);
+      }
+
+      // Main Tabs
+      document.querySelectorAll('.nav-btn, .mnav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchMainTab(btn.dataset.tab));
+      });
+
+      // Calendar controls
+      document.getElementById('prev-period-btn').addEventListener('click', () => {
+        if (state.calView === 'month') state.calDate.setMonth(state.calDate.getMonth() - 1);
+        else state.calDate.setDate(state.calDate.getDate() - 7);
+        renderCalendar();
+      });
+      document.getElementById('next-period-btn').addEventListener('click', () => {
+        if (state.calView === 'month') state.calDate.setMonth(state.calDate.getMonth() + 1);
+        else state.calDate.setDate(state.calDate.getDate() + 7);
+        renderCalendar();
+      });
+      document.getElementById('today-btn').addEventListener('click', () => {
+        state.calDate = new Date();
+        renderCalendar();
+      });
+      document.getElementById('view-month-btn').addEventListener('click', () => {
+        state.calView = 'month';
+        document.getElementById('view-month-btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white transition';
+        document.getElementById('view-week-btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        renderCalendar();
+      });
+      document.getElementById('view-week-btn').addEventListener('click', () => {
+        state.calView = 'week';
+        document.getElementById('view-week-btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-white transition';
+        document.getElementById('view-month-btn').className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold text-slate-400 hover:text-white transition';
+        renderCalendar();
+      });
+
+      // AI Update Button
+      document.getElementById('ai-update-week-btn').addEventListener('click', () => {
+        generateWeeklyPlanWithAI(getCycleWeekNumber(state.calDate));
+      });
+
+      // Plan week selector
+      document.querySelectorAll('.plan-week-btn').forEach(btn => {
+        btn.addEventListener('click', () => renderPlanCards(Number(btn.dataset.planweek)));
+      });
+
+      // Active Workout controls
+      document.getElementById('close-aw-btn').addEventListener('click', closeActiveWorkout);
+      document.querySelectorAll('.awtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchAwTab(btn.dataset.awtab));
+      });
+      document.querySelectorAll('.sore-btn').forEach(btn => {
+        btn.addEventListener('click', () => setSorenessUI(btn.dataset.sore));
+      });
+
+      // Timer controls
+      document.querySelectorAll('.tmode-btn').forEach(btn => {
+        btn.addEventListener('click', () => setTimerMode(btn.dataset.tmode));
+      });
+      document.getElementById('timer-mins-input').addEventListener('change', resetTimer);
+      document.getElementById('timer-start-btn').addEventListener('click', startTimer);
+      document.getElementById('timer-pause-btn').addEventListener('click', pauseTimer);
+      document.getElementById('timer-reset-btn').addEventListener('click', resetTimer);
+
+      // Image upload & Lightbox
+      document.getElementById('aw-image-input').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !state.selectedDateKey) return;
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          state.images[state.selectedDateKey] = ev.target.result;
+          saveState();
+          document.getElementById('aw-image-preview').src = ev.target.result;
+          document.getElementById('aw-image-wrap').classList.remove('hidden');
+          document.getElementById('aw-image-empty').classList.add('hidden');
+          renderCalendar();
+          showToast('Infografia anexada ao treino!');
+        };
+        reader.readAsDataURL(file);
+        e.target.value = '';
+      });
+
+      document.getElementById('aw-remove-image-btn').addEventListener('click', () => {
+        if (!state.selectedDateKey) return;
+        delete state.images[state.selectedDateKey];
+        saveState();
+        document.getElementById('aw-image-preview').src = '';
+        document.getElementById('aw-image-wrap').classList.add('hidden');
+        document.getElementById('aw-image-empty').classList.remove('hidden');
+        renderCalendar();
+        showToast('Imagem removida.');
+      });
+
+      document.getElementById('aw-image-preview').addEventListener('click', (e) => {
+        if (!e.target.src) return;
+        document.getElementById('lightbox-img').src = e.target.src;
+        document.getElementById('lightbox-modal').classList.remove('hidden');
+      });
+      document.getElementById('close-lightbox-btn').addEventListener('click', () => {
+        document.getElementById('lightbox-modal').classList.add('hidden');
+      });
+      document.getElementById('lightbox-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'lightbox-modal') e.target.classList.add('hidden');
+      });
+
+      // Exercise Preview Modal Close
+      document.getElementById('close-ex-preview-btn').addEventListener('click', () => {
+        document.getElementById('exercise-preview-modal').classList.add('hidden');
+      });
+      document.getElementById('exercise-preview-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'exercise-preview-modal') e.target.classList.add('hidden');
+      });
+
+      // Save Workout Log
+      document.getElementById('aw-log-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!state.selectedDateKey) return;
+        const resultEl = document.getElementById('log-result');
+        if (!resultEl.value.trim() && timer.elapsedSec > 0) {
+          resultEl.value = formatMMSS(timer.elapsedSec);
+        }
+        state.logs[state.selectedDateKey] = {
+          completed: true,
+          result: resultEl.value.trim() || 'Concluído',
+          soreness: Number(document.getElementById('log-soreness').value) || 1,
+          notes: document.getElementById('log-notes').value.trim(),
+          title: document.getElementById('aw-title').textContent
+        };
+        saveState();
+        renderCalendar();
+        closeActiveWorkout();
+        showToast('Treino concluído e guardado!');
+      });
+
+      // Export Backup
+      document.getElementById('export-backup-btn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(state.logs, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `treinotracker-backup-${formatDateKey(new Date())}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Backup exportado!');
+      });
+
+      // APK Info Modal
+      document.getElementById('open-apk-info-btn').addEventListener('click', () => {
+        document.getElementById('apk-info-modal').classList.remove('hidden');
+      });
+      ['close-apk-btn', 'ok-apk-btn'].forEach(id => {
+        document.getElementById(id).addEventListener('click', () => {
+          document.getElementById('apk-info-modal').classList.add('hidden');
+        });
+      });
+    });
+  </script>
+</body>
+</html>
